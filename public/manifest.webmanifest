@@ -1,0 +1,18 @@
+{
+  "name": "GarajeBox",
+  "short_name": "GarajeBox",
+  "description": "Tu garaje inteligente: mantenimiento, guía IA DIY, seguros, IVTM, ITV, coste por km, averías y pasaporte de venta.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9FB",
+  "theme_color": "#95002A",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icon-garajebox.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

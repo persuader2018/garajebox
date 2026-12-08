@@ -1,0 +1,30 @@
+# Dependencies
+/node_modules
+/android-app/node_modules
+/android-app/android/app/build
+/android-app/android/.gradle
+
+# Next.js
+/.next/
+/out/
+/build
+
+# Local env files & secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+*.keystore
+signing-key-info.txt
+
+# Vercel
+.vercel
+
+# Design archive
+diseño.zip
+
+# Logs & OS
+npm-debug.log*
+.DS_Store
+Thumbs.db
+next-env.d.ts
+*.tsbuildinfo

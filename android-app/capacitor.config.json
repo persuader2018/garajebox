@@ -1,0 +1,23 @@
+{
+  "appId": "app.vercel.garajebox",
+  "appName": "GarajeBox",
+  "webDir": "www",
+  "server": {
+    "url": "https://garajebox.vercel.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "garajebox.vercel.app",
+      "*.vercel.app",
+      "*.stripe.com",
+      "checkout.stripe.com",
+      "billing.stripe.com",
+      "*.supabase.co"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#FAF9FB",
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

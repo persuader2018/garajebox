@@ -1,0 +1,246 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   GarajeBox — Rounded Organic Editorial Design System (Google Stitch)
+   Paleta: Porcelana (#FAF9FB) + Carmesí Deportivo (#95002A) + Azul IA (#006398)
+   Tipografía: Bricolage Grotesque (Display), Cabin (UI), DM Mono (Datos).
+   ============================================================================ */
+
+:root {
+  --primary: #95002a;
+  --on-primary: #ffffff;
+  --primary-container: #be123c;
+  --on-primary-container: #ffd0d2;
+
+  --secondary: #006398;
+  --on-secondary: #ffffff;
+  --secondary-container: #5bb8fe;
+  --on-secondary-container: #00476e;
+
+  --tertiary: #00524b;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #006c63;
+  --on-tertiary-container: #97eade;
+
+  --success: #0f766e;
+  --on-success: #ffffff;
+  --warning: #b45309;
+  --on-warning: #ffffff;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
+  --background: #faf9fb;
+  --on-background: #1a1c1d;
+  --surface: #faf9fb;
+  --surface-dim: #dadadc;
+  --surface-bright: #faf9fb;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f4f3f5;
+  --surface-container: #eeedef;
+  --surface-container-high: #e9e8ea;
+  --surface-container-highest: #e3e2e4;
+  --on-surface: #1a1c1d;
+  --surface-variant: #ffdadb;
+  --on-surface-variant: #5b4041;
+  --outline: #8f6f70;
+  --outline-variant: #e3bdbf;
+  --inverse-surface: #2f3032;
+  --inverse-on-surface: #f1f0f2;
+  --inverse-primary: #ffb2b7;
+
+  --ease-gear: cubic-bezier(0.2, 0, 0, 1);
+  --font-bricolage: "Bricolage Grotesque";
+  --font-cabin: "Cabin";
+  --font-dm-mono: "DM Mono";
+}
+
+.dark {
+  --primary: #ffb2b7;
+  --on-primary: #67001b;
+  --primary-container: #be123c;
+  --on-primary-container: #ffd0d2;
+
+  --secondary: #93ccff;
+  --on-secondary: #003351;
+  --secondary-container: #3198dc;
+  --on-secondary-container: #001221;
+
+  --tertiary: #82d5ca;
+  --on-tertiary: #003732;
+  --tertiary-container: #006c63;
+  --on-tertiary-container: #97eade;
+
+  --success: #14b8a6;
+  --on-success: #042f2e;
+  --warning: #f59e0b;
+  --on-warning: #2b1700;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+
+  --background: #121315;
+  --on-background: #e3e2e4;
+  --surface: #121315;
+  --surface-dim: #121315;
+  --surface-bright: #38393b;
+  --surface-container-lowest: #0d0e10;
+  --surface-container-low: #1a1c1d;
+  --surface-container: #1e2021;
+  --surface-container-high: #292a2c;
+  --surface-container-highest: #343537;
+  --on-surface: #e3e2e4;
+  --surface-variant: #5b4041;
+  --on-surface-variant: #e3bdbf;
+  --outline: #aa888a;
+  --outline-variant: #5b4041;
+  --inverse-surface: #1e2021;
+  --inverse-on-surface: #f1f0f2;
+  --inverse-primary: #bb0f3a;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+
+  --color-background: var(--background);
+  --color-on-background: var(--on-background);
+  --color-surface: var(--surface);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-bright: var(--surface-bright);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-surface-variant: var(--surface-variant);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+  --color-inverse-primary: var(--inverse-primary);
+
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-headline: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-cabin), system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  background-color: var(--background);
+  color: var(--on-background);
+  font-family: var(--font-cabin), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.garaje-ambient-bg {
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(circle at 86% 6%, rgba(190, 18, 60, 0.07), transparent 42%),
+    radial-gradient(circle at 12% 92%, rgba(0, 99, 152, 0.06), transparent 44%);
+}
+
+.dark .garaje-ambient-bg {
+  background-image:
+    radial-gradient(circle at 86% 6%, rgba(190, 18, 60, 0.14), transparent 44%),
+    radial-gradient(circle at 12% 92%, rgba(49, 152, 220, 0.1), transparent 46%);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-organic {
+  background-color: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 24px;
+  transition: transform 140ms var(--ease-gear), border-color 140ms ease-out;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+}
+
+.photo-zoom-wrap img {
+  transition: transform 260ms var(--ease-gear);
+}
+
+.photo-zoom-wrap:hover img {
+  transform: scale(1.025);
+}
+
+@keyframes surfaceEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-surface-enter {
+  animation: surfaceEnter 240ms var(--ease-gear) both;
+}
+
+/* Barra horizontal discreta en móvil */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #1a1c1d !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-full {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+}
