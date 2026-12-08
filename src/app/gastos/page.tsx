@@ -281,26 +281,38 @@ function GastosContent() {
         </div>
       ) : (
         <>
-          {/* Cabecera resumen económico */}
-          <section className="card-organic p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                {activeVehicle.brand} {activeVehicle.model} · {activeVehicle.plate}
-              </span>
-              <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface mt-1">
-                Coste total:{" "}
-                <span className="font-mono text-primary tabular-nums">
-                  {formatNumberEs(metrics.costPerKm, 2)} €/km
-                </span>
-              </h1>
-              <p className="text-sm text-on-surface-variant mt-1">
-                Uso acumulado: {formatEur(metrics.totalRunningCost)} · Con compra
-                ({formatEur(activeVehicle.purchasePrice, 0)}):{" "}
-                {formatEur(metrics.totalWithPurchaseCost)} (
-                {formatNumberEs(metrics.costPerKmWithPurchase, 2)} €/km)
-              </p>
+          {/* Cabecera resumen económico con fotografía editorial */}
+          <section className="relative rounded-[28px] overflow-hidden border border-outline-variant bg-surface-container-lowest photo-zoom-wrap animate-reveal">
+            <div className="grid grid-cols-1 md:grid-cols-12 items-center">
+              <div className="md:col-span-8 p-6 flex flex-col gap-3">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                    {activeVehicle.brand} {activeVehicle.model} ·{" "}
+                    {activeVehicle.plate}
+                  </span>
+                  <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface mt-1">
+                    Coste real:{" "}
+                    <span className="font-mono text-primary tabular-nums">
+                      {formatNumberEs(metrics.costPerKm, 2)} €/km
+                    </span>
+                  </h1>
+                  <p className="text-sm text-on-surface-variant mt-1">
+                    Uso acumulado: {formatEur(metrics.totalRunningCost)} · Con
+                    compra ({formatEur(activeVehicle.purchasePrice, 0)}):{" "}
+                    {formatEur(metrics.totalWithPurchaseCost)} (
+                    {formatNumberEs(metrics.costPerKmWithPurchase, 2)} €/km)
+                  </p>
+                </div>
+                <ReceiptScannerButton onScanned={handleScannedReceipt} />
+              </div>
+              <div className="md:col-span-4 h-40 md:h-full min-h-[160px] overflow-hidden">
+                <img
+                  src="/images/keys-editorial.jpg"
+                  alt="Documentos, llaves y gastos de tu vehículo"
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
-            <ReceiptScannerButton onScanned={handleScannedReceipt} />
           </section>
 
           {/* Navegación interna */}

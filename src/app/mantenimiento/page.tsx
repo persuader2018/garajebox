@@ -54,36 +54,44 @@ export default function MantenimientoPage() {
         </div>
       ) : (
         <>
-          <section className="card-organic p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                {activeVehicle.brand} {activeVehicle.model} ·{" "}
-                {formatNumberEs(activeVehicle.currentKm)} km
-              </span>
-              <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface mt-1">
-                Plan de mantenimiento
-              </h1>
-              <p className="text-sm text-on-surface-variant mt-1">
-                Programa revisiones por km o fecha y regístralas como taller o
-                hechas por ti mismo (DIY) con sus facturas y fotos.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
-              <Link
-                href="/guia-ia"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-secondary text-on-secondary text-xs font-semibold"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Guía IA DIY</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setModal({ open: true, task: null })}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary text-on-primary text-xs font-semibold"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Nueva revisión</span>
-              </button>
+          <section className="relative rounded-[28px] overflow-hidden bg-[#1A1C1D] text-white photo-zoom-wrap animate-reveal">
+            <img
+              src="/images/workshop-editorial.jpg"
+              alt="Banco de taller privado GarajeBox"
+              className="w-full h-44 sm:h-52 object-cover opacity-80"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#121315]/95 via-[#121315]/75 to-transparent" />
+            <div className="absolute inset-0 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#FFB2B7]">
+                  {activeVehicle.brand} {activeVehicle.model} ·{" "}
+                  {formatNumberEs(activeVehicle.currentKm)} km
+                </span>
+                <h1 className="font-headline text-2xl sm:text-3xl font-bold text-white mt-1">
+                  Plan e histórico de mantenimiento
+                </h1>
+                <p className="text-xs sm:text-sm text-white/85 mt-1 max-w-xl">
+                  Programa revisiones por km o fecha y guarda cada intervención
+                  en taller o hecha por ti (DIY) con sus facturas y fotos.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <Link
+                  href="/guia-ia"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-secondary text-on-secondary text-xs font-semibold"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Guía IA DIY</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setModal({ open: true, task: null })}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary text-on-primary text-xs font-semibold"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Nueva revisión</span>
+                </button>
+              </div>
             </div>
           </section>
 

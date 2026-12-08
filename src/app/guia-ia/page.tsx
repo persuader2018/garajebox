@@ -8,7 +8,7 @@ import {
   ExternalLink,
   Hammer,
   Loader2,
-  PlayCircle,
+  Play,
   ShoppingBag,
   Sparkles,
   Wrench,
@@ -18,6 +18,7 @@ import { LegalFooter } from "@/components/LegalFooter";
 import { ProPaywallCard } from "@/components/pro/ProPaywallCard";
 import { MaintenanceModal } from "@/components/maintenance/MaintenanceModal";
 import { useGarage } from "@/lib/store";
+import { formatNumberEs } from "@/lib/calculations";
 
 interface DiyGuideData {
   difficulty: string;
@@ -45,6 +46,75 @@ interface DiyGuideData {
   }>;
 }
 
+const SAMPLE_GUIDE: DiyGuideData = {
+  difficulty: "Fácil",
+  estimatedMinutes: 45,
+  summary:
+    "Un mantenimiento perfecto para hacer en tu propio garaje. Con el motor templado, el aceite viejo sale limpio y te ahorras más de 100 € frente a taller.",
+  safetyWarnings: [
+    "Asegura siempre el vehículo con borriquetas sobre suelo plano antes de meterte debajo.",
+    "Deja templar el aceite 10 minutos tras apagar el motor para no quemarte.",
+  ],
+  tools: [
+    "Llave de filtro o vaso de 32 mm",
+    "Llave dinamométrica (25-35 Nm)",
+    "Bandeja recogedora de 6 L",
+    "Embudo y guantes de nitrilo",
+  ],
+  parts: [
+    {
+      name: "Aceite sintético 0W-20 (5 L)",
+      spec: "Homologación oficial del fabricante",
+      searchQuery: "aceite motor 0W-20 5L",
+      autodocUrl:
+        "https://www.autodoc.es/search?keyword=aceite+0W-20+5L",
+      amazonUrl: "https://www.amazon.es/s?k=aceite+motor+0W-20+5L",
+    },
+    {
+      name: "Filtro de aceite + arandela de cárter",
+      spec: "Junta nueva imprescindible en cada cambio",
+      searchQuery: "filtro aceite bosch mann",
+      autodocUrl: "https://www.autodoc.es/search?keyword=filtro+aceite",
+      amazonUrl: "https://www.amazon.es/s?k=filtro+aceite+coche",
+    },
+  ],
+  steps: [
+    {
+      stepNumber: 1,
+      title: "Calentar motor 5 min y elevar con borriquetas",
+      detail:
+        "El aceite templado fluye mucho mejor. Calza las ruedas traseras y coloca borriquetas.",
+      tip: "Nunca trabajes solo con el gato hidráulico.",
+    },
+    {
+      stepNumber: 2,
+      title: "Vaciar cárter y cambiar filtro (par ~30 Nm)",
+      detail:
+        "Abre el tapón de llenado arriba para que entre aire, desenrosca el cárter y sustituye el filtro.",
+      tip: "Lubrica la junta de goma del filtro nuevo con una gota de aceite limpio.",
+    },
+    {
+      stepNumber: 3,
+      title: "Rellenar y comprobar nivel en varilla",
+      detail:
+        "Vierte la capacidad indicada, arranca 30 segundos, revisa que no haya goteo y ajusta el nivel.",
+      tip: "Entrega el aceite usado gratis en tu punto limpio más cercano.",
+    },
+  ],
+  youtubeQueries: [
+    {
+      label: "Cambio de aceite y filtro paso a paso",
+      query: "cambio aceite y filtro paso a paso español",
+      url: "https://www.youtube.com/results?search_query=cambio+aceite+y+filtro+paso+a+paso+espa%C3%B1ol",
+    },
+    {
+      label: "Resetear aviso de revisión en cuadro",
+      query: "resetear intervalo mantenimiento servicio",
+      url: "https://www.youtube.com/results?search_query=resetear+intervalo+mantenimiento+servicio",
+    },
+  ],
+};
+
 function GuiaIaContent() {
   const searchParams = useSearchParams();
   const initialTaskFromUrl = searchParams.get("tarea") || "";
@@ -54,6 +124,7 @@ function GuiaIaContent() {
   const taskTitle =
     customTaskTitle ?? (initialTaskFromUrl || "Cambio de aceite y filtro");
   const setTaskTitle = (val: string) => setCustomTaskTitle(val);
+
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +140,14 @@ function GuiaIaContent() {
           )
         : [],
     [activeVehicle, state.maintenances]
+  );
+
+  const activeGuide = guide ?? SAMPLE_GUIDE;
+  const completedCount = activeGuide.steps.filter(
+    (s) => checkedSteps[s.stepNumber]
+  ).length;
+  const progressPct = Math.round(
+    (completedCount / Math.max(1, activeGuide.steps.length)) * 100
   );
 
   const handleGenerate = async (e: React.FormEvent) => {
@@ -111,7 +190,15 @@ function GuiaIaContent() {
   };
 
   return (
-    <AppShell title="Guía IA DIY · Hazlo tú mismo">
+    <AppShell
+      title={
+        activeVehicle
+          ? `Guía IA DIY · ${activeVehicle.brand} ${activeVehicle.model} · ${formatNumberEs(
+              activeVehicle.currentKm
+            )} km`
+          : "Guía IA DIY"
+      }
+    >
       {!activeVehicle ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
@@ -120,64 +207,53 @@ function GuiaIaContent() {
         </div>
       ) : !state.pro.active ? (
         <ProPaywallCard
-          featureTitle="Guía DIY con Gemini, recambios y videotutoriales"
-          featureDescription={`Descubre exactamente cómo hacer "${taskTitle}" en tu ${activeVehicle.brand} ${activeVehicle.model}, qué herramientas necesitas, enlaces directos de piezas en Autodoc y Amazon y tutoriales en YouTube.`}
+          featureTitle="Guía DIY con Gemini, piezas en Autodoc/Amazon y vídeos YouTube"
+          featureDescription={`Aprende exactamente cómo hacer "${taskTitle}" en tu ${activeVehicle.brand} ${activeVehicle.model}, qué herramientas necesitas, enlaces directos a recambios y videotutoriales.`}
         />
       ) : (
-        <>
-          <section className="card-organic p-6 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary text-xs font-bold mb-1.5">
-                  <Sparkles className="w-3 h-3" /> Módulo IA PRO
+        <div className="flex flex-col gap-6">
+          {/* Selector de tarea con Gemini */}
+          <section className="card-organic p-5 flex flex-col gap-3 animate-reveal">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 rounded-full bg-secondary text-on-secondary text-xs font-bold inline-flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5" /> GarajeBox PRO · Gemini
                 </span>
-                <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface">
-                  Guía paso a paso para {activeVehicle.brand} {activeVehicle.model}
-                </h1>
+                <span className="text-xs text-on-surface-variant">
+                  {guide
+                    ? `Guía personalizada para ${activeVehicle.brand} ${activeVehicle.model}`
+                    : "Ejemplo interactivo — pide tu guía exacta abajo"}
+                </span>
               </div>
-              {guide && (
-                <button
-                  type="button"
-                  onClick={() => setSaveModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary text-on-primary text-xs font-semibold"
-                >
-                  <Hammer className="w-4 h-4" />
-                  <span>Registrar como hecha por mí</span>
-                </button>
+              {pendingTasks.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {pendingTasks.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTaskTitle(t.title)}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                        taskTitle === t.title
+                          ? "bg-secondary text-on-secondary border-secondary"
+                          : "bg-surface-container-low text-on-surface border-outline-variant"
+                      }`}
+                    >
+                      {t.title}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
 
-            {pendingTasks.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-on-surface-variant">
-                  Tus tareas pendientes:
-                </span>
-                {pendingTasks.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTaskTitle(t.title)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                      taskTitle === t.title
-                        ? "bg-secondary text-on-secondary border-secondary"
-                        : "bg-surface-container-low text-on-surface border-outline-variant"
-                    }`}
-                  >
-                    {t.title}
-                  </button>
-                ))}
-              </div>
-            )}
-
             <form
               onSubmit={handleGenerate}
-              className="grid grid-cols-1 md:grid-cols-12 gap-3"
+              className="grid grid-cols-1 md:grid-cols-12 gap-2.5"
             >
               <input
                 type="text"
                 value={taskTitle}
                 onChange={(e) => setTaskTitle(e.target.value)}
-                placeholder="¿Qué tarea quieres hacer? Ej. Cambiar bujías, pastillas, filtro polen..."
+                placeholder="¿Qué mantenimiento o reparación quieres hacer?"
                 className="md:col-span-5 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 text-sm text-on-surface"
                 required
               />
@@ -185,7 +261,7 @@ function GuiaIaContent() {
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Detalle opcional (ej. tengo gato hidráulico, busco aceite 0W-20)"
+                placeholder="Nota opcional (ej. tengo borriquetas, aceite 0W-20)"
                 className="md:col-span-4 rounded-full border border-outline-variant bg-surface-container-low px-4 py-2.5 text-sm text-on-surface"
               />
               <button
@@ -198,7 +274,7 @@ function GuiaIaContent() {
                 ) : (
                   <Sparkles className="w-4 h-4" />
                 )}
-                <span>{loading ? "Generando guía..." : "Generar guía IA"}</span>
+                <span>{loading ? "Generando..." : "Generar con Gemini"}</span>
               </button>
             </form>
 
@@ -209,133 +285,144 @@ function GuiaIaContent() {
             )}
           </section>
 
-          {guide && (
-            <div className="flex flex-col gap-5 animate-surface-enter">
-              {/* Resumen y seguridad */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <article className="lg:col-span-2 card-organic p-6 flex flex-col gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-3 py-1 rounded-full bg-surface-container text-xs font-semibold">
-                      Dificultad: {guide.difficulty}
-                    </span>
-                    <span className="px-3 py-1 rounded-full bg-surface-container font-mono text-xs font-semibold">
-                      ~{guide.estimatedMinutes} min estimados
-                    </span>
+          {/* Layout 5 + 7 fiel a Diseño2.zip */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Columna izquierda (5 cols): Ilustración + Materiales */}
+            <section className="lg:col-span-5 flex flex-col gap-5 animate-reveal delay-1">
+              <article className="card-organic overflow-hidden photo-zoom-wrap">
+                <img
+                  src="/images/diy-oil-illustration.jpg"
+                  alt="Ilustración de herramientas y mantenimiento DIY"
+                  className="w-full h-56 object-cover"
+                />
+                <div className="p-5 grid grid-cols-3 gap-2 text-center border-t border-outline-variant">
+                  <div>
+                    <p className="text-[11px] font-semibold text-on-surface-variant">
+                      Tiempo
+                    </p>
+                    <p className="font-mono text-lg font-bold text-on-surface tabular-nums">
+                      {activeGuide.estimatedMinutes} min
+                    </p>
                   </div>
-                  <p className="text-sm text-on-surface leading-relaxed">
-                    {guide.summary}
+                  <div className="border-x border-outline-variant">
+                    <p className="text-[11px] font-semibold text-on-surface-variant">
+                      Dificultad
+                    </p>
+                    <p className="text-base font-bold text-secondary">
+                      {activeGuide.difficulty}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold text-on-surface-variant">
+                      Pasos listos
+                    </p>
+                    <p className="font-mono text-lg font-bold text-success tabular-nums">
+                      {progressPct}%
+                    </p>
+                  </div>
+                </div>
+              </article>
+
+              <article className="card-organic p-5 flex flex-col gap-3.5">
+                <header className="flex items-center justify-between">
+                  <h2 className="font-headline text-xl font-bold text-on-surface flex items-center gap-2">
+                    <ShoppingBag className="w-5 h-5 text-secondary" />
+                    <span>Material necesario</span>
+                  </h2>
+                </header>
+
+                <ul className="flex flex-col gap-2.5">
+                  {activeGuide.parts.map((part, idx) => (
+                    <li
+                      key={idx}
+                      className="rounded-2xl bg-surface-container-low p-3.5 flex flex-col gap-2.5"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-on-surface">
+                          {part.name}
+                        </p>
+                        <p className="text-xs text-on-surface-variant">
+                          {part.spec}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={part.autodocUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary text-on-secondary text-xs font-semibold"
+                        >
+                          <ShoppingBag className="w-3 h-3" />
+                          <span>Autodoc</span>
+                        </a>
+                        <a
+                          href={part.amazonUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface text-xs font-semibold"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>Amazon</span>
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="pt-2 border-t border-outline-variant">
+                  <p className="text-xs font-bold text-on-surface-variant mb-2">
+                    Herramientas recomendadas
                   </p>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {guide.tools.map((tool) => (
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeGuide.tools.map((tool) => (
                       <span
                         key={tool}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-xs font-medium"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-[11px] font-medium"
                       >
                         <Wrench className="w-3 h-3 text-on-surface-variant" />
                         <span>{tool}</span>
                       </span>
                     ))}
                   </div>
-                </article>
+                </div>
+              </article>
+            </section>
 
-                <article className="rounded-[24px] bg-error-container/50 border border-outline-variant p-5 flex flex-col gap-2">
-                  <h2 className="font-headline text-base font-bold text-on-error-container flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4" />
-                    <span>Seguridad antes de empezar</span>
-                  </h2>
-                  <ul className="text-xs text-on-surface space-y-1.5 list-disc pl-4">
-                    {guide.safetyWarnings.map((w, idx) => (
-                      <li key={idx}>{w}</li>
-                    ))}
-                  </ul>
-                </article>
-              </div>
-
-              {/* Material necesario (Autodoc / Amazon) y YouTube */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <article className="card-organic p-6 flex flex-col gap-3">
-                  <h2 className="font-headline text-lg font-bold text-on-surface flex items-center gap-2">
-                    <ShoppingBag className="w-5 h-5 text-secondary" />
-                    <span>Material necesario y enlaces de compra</span>
-                  </h2>
-                  <div className="flex flex-col gap-2.5">
-                    {guide.parts.map((part, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-2xl bg-surface-container-low p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-on-surface">
-                            {part.name}
-                          </p>
-                          <p className="text-xs text-on-surface-variant">
-                            {part.spec}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <a
-                            href={part.autodocUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary text-on-secondary text-xs font-semibold"
-                          >
-                            <span>Autodoc</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                          <a
-                            href={part.amazonUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface text-xs font-semibold"
-                          >
-                            <span>Amazon</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-
-                <article className="card-organic p-6 flex flex-col gap-3">
-                  <h2 className="font-headline text-lg font-bold text-on-surface flex items-center gap-2">
-                    <PlayCircle className="w-5 h-5 text-primary" />
-                    <span>Videotutoriales en YouTube</span>
-                  </h2>
-                  <div className="flex flex-col gap-2.5">
-                    {guide.youtubeQueries.map((yt, idx) => (
-                      <a
-                        key={idx}
-                        href={yt.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-2xl bg-surface-container-low hover:bg-surface-container p-3.5 flex items-center justify-between gap-3 transition-colors"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-on-surface">
-                            {yt.label}
-                          </p>
-                          <p className="text-xs text-on-surface-variant">
-                            Buscar: &ldquo;{yt.query}&rdquo;
-                          </p>
-                        </div>
-                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-on-primary text-xs font-semibold shrink-0">
-                          <PlayCircle className="w-3.5 h-3.5" />
-                          <span>Ver</span>
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                </article>
-              </div>
-
-              {/* Paso a paso interactivo */}
+            {/* Columna derecha (7 cols): Paso a paso guiado + YouTube */}
+            <section className="lg:col-span-7 flex flex-col gap-5 animate-reveal delay-2">
               <article className="card-organic p-6 flex flex-col gap-4">
-                <h2 className="font-headline text-xl font-bold text-on-surface">
-                  Paso a paso guiado
-                </h2>
-                <div className="flex flex-col gap-3">
-                  {guide.steps.map((step) => {
+                <header className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="font-headline text-2xl font-bold text-on-surface">
+                      Paso a paso guiado
+                    </h1>
+                    <p className="text-xs text-on-surface-variant mt-0.5">
+                      {activeGuide.summary}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSaveModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container transition-transform duration-150 hover:-translate-y-0.5 shrink-0"
+                  >
+                    <Hammer className="w-3.5 h-3.5" />
+                    <span>Marcar hecho por mí</span>
+                  </button>
+                </header>
+
+                {activeGuide.safetyWarnings.length > 0 && (
+                  <div className="rounded-2xl bg-error-container/45 border border-outline-variant px-4 py-3 text-xs flex items-start gap-2.5">
+                    <AlertTriangle className="w-4 h-4 text-error shrink-0 mt-0.5" />
+                    <ul className="space-y-1 text-on-surface">
+                      {activeGuide.safetyWarnings.map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-2.5">
+                  {activeGuide.steps.map((step) => {
                     const done = Boolean(checkedSteps[step.stepNumber]);
                     return (
                       <button
@@ -347,17 +434,17 @@ function GuiaIaContent() {
                             [step.stepNumber]: !prev[step.stepNumber],
                           }))
                         }
-                        className={`text-left rounded-2xl border p-4 flex items-start gap-3 transition-colors ${
+                        className={`text-left rounded-2xl p-4 flex items-start gap-3 transition-colors ${
                           done
-                            ? "border-success bg-success/10"
-                            : "border-outline-variant bg-surface-container-low"
+                            ? "bg-success/10 border border-success/40"
+                            : "bg-surface-container-low hover:bg-surface-container border border-transparent"
                         }`}
                       >
                         <div
-                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
                             done
                               ? "bg-success text-on-success"
-                              : "bg-surface-container-lowest border border-outline-variant text-on-surface"
+                              : "bg-surface-container-lowest border border-outline text-on-surface"
                           }`}
                         >
                           {done ? (
@@ -367,14 +454,20 @@ function GuiaIaContent() {
                           )}
                         </div>
                         <div>
-                          <h3 className="font-semibold text-sm text-on-surface">
-                            {step.title}
-                          </h3>
-                          <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                          <p
+                            className={`font-semibold text-sm ${
+                              done
+                                ? "line-through text-on-surface-variant"
+                                : "text-on-surface"
+                            }`}
+                          >
+                            {step.stepNumber}. {step.title}
+                          </p>
+                          <p className="text-xs text-on-surface-variant mt-1">
                             {step.detail}
                           </p>
                           {step.tip && (
-                            <p className="text-xs text-secondary font-medium mt-1.5">
+                            <p className="text-xs text-secondary font-medium mt-1">
                               Consejo: {step.tip}
                             </p>
                           )}
@@ -384,9 +477,39 @@ function GuiaIaContent() {
                   })}
                 </div>
               </article>
-            </div>
-          )}
-        </>
+
+              {/* Tutoriales recomendados en YouTube */}
+              <article className="card-organic p-6 flex flex-col gap-3.5">
+                <h2 className="font-headline text-xl font-bold text-on-surface">
+                  Tutoriales recomendados en YouTube
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {activeGuide.youtubeQueries.map((yt, idx) => (
+                    <a
+                      key={idx}
+                      href={yt.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-2xl bg-surface-container-low hover:bg-surface-container p-4 flex items-center gap-3.5 transition-transform duration-150 hover:-translate-y-0.5"
+                    >
+                      <div className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                        <Play className="w-5 h-5 fill-current" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-on-surface truncate">
+                          {yt.label}
+                        </p>
+                        <p className="font-mono text-[11px] text-on-surface-variant truncate mt-0.5">
+                          YouTube · {yt.query}
+                        </p>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </article>
+            </section>
+          </div>
+        </div>
       )}
 
       <LegalFooter />
@@ -402,8 +525,8 @@ function GuiaIaContent() {
             category: "otro",
             status: "realizada",
             executor: "diy",
-            timeSpentMinutes: guide?.estimatedMinutes || 45,
-            partsUsed: guide?.parts.map((p) => p.name).join(", "),
+            timeSpentMinutes: activeGuide.estimatedMinutes || 45,
+            partsUsed: activeGuide.parts.map((p) => p.name).join(", "),
             attachments: [],
           }}
           onSave={(saved) => {
@@ -419,7 +542,13 @@ function GuiaIaContent() {
 
 export default function GuiaIaPage() {
   return (
-    <Suspense fallback={<AppShell title="Guía IA DIY"><div className="h-48 rounded-[24px] bg-surface-container animate-pulse" /></AppShell>}>
+    <Suspense
+      fallback={
+        <AppShell title="Guía IA DIY">
+          <div className="h-48 rounded-[24px] bg-surface-container animate-pulse" />
+        </AppShell>
+      }
+    >
       <GuiaIaContent />
     </Suspense>
   );

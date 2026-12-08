@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   GarajeBox — Rounded Organic Editorial Design System (Google Stitch)
+   GarajeBox — Rounded Organic Editorial Design System (v2 Mantenimiento-First)
    Paleta: Porcelana (#FAF9FB) + Carmesí Deportivo (#95002A) + Azul IA (#006398)
    Tipografía: Bricolage Grotesque (Display), Cabin (UI), DM Mono (Datos).
    ============================================================================ */
@@ -159,17 +159,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Fondo editorial con trama técnica sutil + iluminación ambiental cálida */
 .garaje-ambient-bg {
   background-color: var(--surface);
   background-image:
-    radial-gradient(circle at 86% 6%, rgba(190, 18, 60, 0.07), transparent 42%),
-    radial-gradient(circle at 12% 92%, rgba(0, 99, 152, 0.06), transparent 44%);
+    radial-gradient(circle at 14% 10%, rgba(190, 18, 60, 0.065), transparent 38%),
+    radial-gradient(circle at 86% 18%, rgba(0, 99, 152, 0.065), transparent 40%),
+    radial-gradient(circle at 50% 92%, rgba(15, 118, 110, 0.045), transparent 44%),
+    radial-gradient(rgba(26, 28, 29, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
 }
 
 .dark .garaje-ambient-bg {
   background-image:
-    radial-gradient(circle at 86% 6%, rgba(190, 18, 60, 0.14), transparent 44%),
-    radial-gradient(circle at 12% 92%, rgba(49, 152, 220, 0.1), transparent 46%);
+    radial-gradient(circle at 14% 10%, rgba(190, 18, 60, 0.14), transparent 40%),
+    radial-gradient(circle at 86% 18%, rgba(49, 152, 220, 0.11), transparent 42%),
+    radial-gradient(circle at 50% 92%, rgba(20, 184, 166, 0.08), transparent 46%),
+    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
 }
 
 .tabular-nums {
@@ -180,25 +187,30 @@ body {
   background-color: var(--surface-container-lowest);
   border: 1px solid var(--outline-variant);
   border-radius: 24px;
-  transition: transform 140ms var(--ease-gear), border-color 140ms ease-out;
+  transition: transform 140ms var(--ease-gear), border-color 140ms ease-out,
+    background-color 140ms ease-out;
 }
 
 .card-interactive:hover {
   transform: translateY(-2px);
 }
 
+.card-interactive:active {
+  transform: scale(0.99);
+}
+
 .photo-zoom-wrap img {
-  transition: transform 260ms var(--ease-gear);
+  transition: transform 320ms var(--ease-gear);
 }
 
 .photo-zoom-wrap:hover img {
-  transform: scale(1.025);
+  transform: scale(1.03);
 }
 
-@keyframes surfaceEnter {
+@keyframes garajeReveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -206,11 +218,53 @@ body {
   }
 }
 
-.animate-surface-enter {
-  animation: surfaceEnter 240ms var(--ease-gear) both;
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
-/* Barra horizontal discreta en móvil */
+@keyframes progressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-reveal {
+  animation: garajeReveal 340ms var(--ease-gear) both;
+}
+
+.animate-surface-enter {
+  animation: garajeReveal 240ms var(--ease-gear) both;
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 240ms var(--ease-gear) both;
+}
+
+.animate-progress-bar {
+  transform-origin: left;
+  animation: progressFill 520ms var(--ease-gear) both;
+}
+
+.delay-1 {
+  animation-delay: 65ms;
+}
+.delay-2 {
+  animation-delay: 130ms;
+}
+.delay-3 {
+  animation-delay: 195ms;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

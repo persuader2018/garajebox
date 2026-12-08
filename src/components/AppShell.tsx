@@ -4,7 +4,10 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  AlertTriangle,
+  ArrowLeft,
   Bell,
+  Bike,
   CalendarPlus,
   Car,
   CheckCircle2,
@@ -19,22 +22,17 @@ import {
   Sun,
   UserCircle2,
   Wrench,
-  AlertTriangle,
   X,
 } from "lucide-react";
 import { useGarage } from "@/lib/store";
-import {
-  buildAllGarageAlerts,
-  buildVehicleAlerts,
-  calculateVehicleMetrics,
-  formatNumberEs,
-} from "@/lib/calculations";
+import { buildAllGarageAlerts, buildVehicleAlerts } from "@/lib/calculations";
 import {
   buildGoogleCalendarUrl,
   downloadIcsReminder,
   requestBrowserNotifications,
   showBrowserNotification,
 } from "@/lib/calendar";
+import { QuickRegisterDrawer } from "@/components/QuickRegisterDrawer";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -43,46 +41,13 @@ interface AppShellProps {
   subtitle?: string;
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Resumen", shortLabel: "Garaje", icon: Home },
-  {
-    href: "/mantenimiento",
-    label: "Mantenimiento",
-    shortLabel: "Taller",
-    icon: Wrench,
-  },
-  {
-    href: "/guia-ia",
-    label: "Guía IA DIY",
-    shortLabel: "Guía IA",
-    icon: Sparkles,
-    pro: true,
-  },
-  {
-    href: "/gastos",
-    label: "Seguros y Gastos",
-    shortLabel: "Gastos",
-    icon: ReceiptText,
-  },
-  {
-    href: "/averias",
-    label: "Daños y Averías",
-    shortLabel: "Averías",
-    icon: AlertTriangle,
-  },
-  {
-    href: "/pasaporte",
-    label: "Pasaporte y Tasación",
-    shortLabel: "Pasaporte",
-    icon: FileBadge2,
-    pro: true,
-  },
-  {
-    href: "/cuenta",
-    label: "Cuenta, Copias y PRO",
-    shortLabel: "Cuenta",
-    icon: UserCircle2,
-  },
+const MOBILE_DOCK_ITEMS = [
+  { href: "/", label: "Garaje", icon: Home },
+  { href: "/mantenimiento", label: "Revisiones", icon: Wrench },
+  { href: "/guia-ia", label: "Guía IA", icon: Sparkles },
+  { href: "/gastos", label: "Gastos", icon: ReceiptText },
+  { href: "/averias", label: "Averías", icon: AlertTriangle },
+  { href: "/pasaporte", label: "Pasaporte", icon: FileBadge2 },
 ];
 
 export function AppShell({
@@ -103,7 +68,9 @@ export function AppShell({
   } = useGarage();
 
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
 
+  const isHome = pathname === "/";
   const allAlerts = useMemo(() => buildAllGarageAlerts(state), [state]);
   const urgentCount = useMemo(
     () => allAlerts.filter((a) => a.severity === "urgent").length,
@@ -135,80 +102,148 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen flex flex-col pb-24 lg:pb-8">
-      {/* Barra superior */}
-      <header className="no-print sticky top-0 z-30 border-b border-outline-variant bg-surface-container-lowest/95 backdrop-blur-md px-4 lg:px-8 py-3">
-        <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-3">
+    <div className="min-h-screen flex flex-col pb-24 lg:pb-10">
+      {/* Cabecera limpia con selector de vehículos en píldora (fiel a Diseño2 / Stitch Mantenimiento) */}
+      <header className="no-print sticky top-0 z-30 border-b border-outline-variant bg-surface-container-lowest/90 backdrop-blur-md px-4 lg:px-8 py-3">
+        <div className="max-w-[1220px] mx-auto flex items-center justify-between gap-3">
+          {/* Izquierda: Logo o volver a Garaje */}
           <div className="flex items-center gap-3 min-w-0">
+            {!isHome && (
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Garaje</span>
+              </Link>
+            )}
             <Link
               href="/"
               className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 transition-transform duration-150 hover:scale-105"
-              aria-label="Ir al inicio de GarajeBox"
+              aria-label="GarajeBox"
             >
               <Car className="w-5 h-5" />
             </Link>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-headline text-xl font-extrabold tracking-tight text-on-surface leading-none">
+                <span className="font-headline text-lg sm:text-xl font-extrabold tracking-tight text-on-surface leading-none">
                   GarajeBox
                 </span>
                 {state.pro.active && (
-                  <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-[11px] font-semibold tracking-wide">
+                  <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-[10px] font-bold">
                     PRO
                   </span>
                 )}
               </div>
-              <p className="text-xs text-on-surface-variant truncate mt-0.5">
-                {title || "Garaje inteligente multi-dispositivo"}
+              <p className="text-[11px] text-on-surface-variant truncate mt-0.5 flex items-center gap-1">
+                {authUser ? (
+                  <>
+                    <Cloud className="w-3 h-3 text-success shrink-0" />
+                    <span>
+                      {cloudStatus === "syncing"
+                        ? "Sincronizando..."
+                        : title || "Supabase · Sincronizado"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <CloudOff className="w-3 h-3 shrink-0" />
+                    <span>{title || "Guardado local · Backup"}</span>
+                  </>
+                )}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Estado de sincronización */}
-            <Link
-              href="/cuenta"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
-            >
-              {authUser ? (
-                <>
-                  <Cloud className="w-3.5 h-3.5 text-success" />
+          {/* Centro (escritorio): Selector rápido de vehículos en píldora */}
+          <nav
+            aria-label="Vehículos del garaje"
+            className="hidden lg:inline-flex items-center gap-1 p-1 rounded-full bg-surface-container max-w-[460px] overflow-x-auto no-scrollbar"
+          >
+            {state.vehicles.map((v) => {
+              const selected = activeVehicle?.id === v.id;
+              const vAlerts = buildVehicleAlerts(v, state);
+              const Icon = v.type === "moto" ? Bike : Car;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setActiveVehicleId(v.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 ${
+                    selected
+                      ? "bg-surface-container-lowest text-on-surface shadow-xs"
+                      : "text-on-surface-variant hover:text-on-surface"
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 ${
+                      selected ? "text-primary" : "text-on-surface-variant"
+                    }`}
+                  />
                   <span>
-                    {cloudStatus === "syncing"
-                      ? "Sincronizando..."
-                      : "Supabase conectado"}
+                    {v.brand} {v.model}
                   </span>
-                </>
-              ) : (
-                <>
-                  <CloudOff className="w-3.5 h-3.5 text-on-surface-variant" />
-                  <span>Guardado local · Backup</span>
-                </>
-              )}
-            </Link>
+                  <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
+                    {v.plate}
+                  </span>
+                  {vAlerts.length > 0 && (
+                    <span className="w-2 h-2 rounded-full bg-warning" />
+                  )}
+                </button>
+              );
+            })}
+            {onAddVehicle ? (
+              <button
+                type="button"
+                onClick={onAddVehicle}
+                aria-label="Añadir vehículo"
+                className="w-8 h-8 rounded-full bg-surface-container-lowest text-on-surface flex items-center justify-center hover:bg-surface-container-high shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setQuickOpen(true)}
+                aria-label="Registro rápido o añadir vehículo"
+                className="w-8 h-8 rounded-full bg-surface-container-lowest text-on-surface flex items-center justify-center hover:bg-surface-container-high shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            )}
+          </nav>
 
-            {/* Botón PRO si no está activo */}
+          {/* Derecha: Registrar rápido, PRO, avisos, tema y cuenta */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setQuickOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container transition-transform duration-150 active:scale-95"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Registrar</span>
+            </button>
+
             {!state.pro.active && (
               <Link
                 href="/cuenta#pro"
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-on-secondary text-xs font-semibold hover:opacity-95 transition-transform duration-150 active:scale-95"
+                className="hidden md:inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-secondary text-on-secondary text-xs font-semibold hover:opacity-95 transition-transform duration-150 active:scale-95"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Probar PRO 3 meses</span>
+                <span>PRO</span>
               </Link>
             )}
 
-            {/* Centro de alertas */}
             <button
               type="button"
-              onClick={() => setAlertsOpen((v) => !v)}
-              className="relative w-10 h-10 rounded-full bg-surface-container text-on-surface flex items-center justify-center hover:bg-surface-container-high transition-colors"
-              aria-label="Abrir avisos y recordatorios"
+              onClick={() => setAlertsOpen(true)}
+              className="relative w-9 h-9 rounded-full bg-surface-container text-on-surface flex items-center justify-center hover:bg-surface-container-high transition-colors"
+              aria-label="Avisos y recordatorios"
             >
               <Bell className="w-4 h-4" />
               {allAlerts.length > 0 && (
                 <span
-                  className={`absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-bold flex items-center justify-center ${
+                  className={`absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${
                     urgentCount > 0
                       ? "bg-primary text-on-primary"
                       : "bg-warning text-on-warning"
@@ -219,14 +254,13 @@ export function AppShell({
               )}
             </button>
 
-            {/* Tema claro / oscuro */}
             <button
               type="button"
               onClick={() =>
                 setTheme(state.theme === "dark" ? "light" : "dark")
               }
-              className="w-10 h-10 rounded-full bg-surface-container text-on-surface flex items-center justify-center hover:bg-surface-container-high transition-colors"
-              aria-label="Cambiar entre modo claro y oscuro"
+              className="w-9 h-9 rounded-full bg-surface-container text-on-surface flex items-center justify-center hover:bg-surface-container-high transition-colors"
+              aria-label="Cambiar tema claro/oscuro"
             >
               {state.theme === "dark" ? (
                 <Sun className="w-4 h-4" />
@@ -235,45 +269,89 @@ export function AppShell({
               )}
             </button>
 
-            {/* Avatar cuenta */}
             <Link
               href="/cuenta"
-              className="flex items-center gap-2 pl-2 border-l border-outline-variant"
+              className="w-9 h-9 rounded-full bg-inverse-surface text-inverse-on-surface font-headline font-bold text-xs flex items-center justify-center shrink-0 hover:opacity-90"
+              title="Cuenta, Copias y PRO"
             >
-              <div className="w-9 h-9 rounded-full bg-primary text-on-primary font-headline font-bold text-sm flex items-center justify-center shrink-0">
-                {initials || "GB"}
-              </div>
-              <div className="hidden xl:block text-left">
-                <p className="text-sm font-semibold text-on-surface leading-tight">
-                  {state.userName}
-                </p>
-                <p className="text-xs text-on-surface-variant">
-                  {authUser ? "Nube activa" : "Modo local"}
-                </p>
-              </div>
+              {initials || <UserCircle2 className="w-4 h-4" />}
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Panel desplegable de alertas */}
+      {/* Carrusel móvil de vehículos */}
+      <div className="no-print lg:hidden px-4 pt-3">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          {state.vehicles.map((v) => {
+            const selected = activeVehicle?.id === v.id;
+            const vAlerts = buildVehicleAlerts(v, state);
+            return (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => setActiveVehicleId(v.id)}
+                className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all duration-150 ${
+                  selected
+                    ? "border-primary bg-surface-container-lowest text-on-surface"
+                    : "border-outline-variant bg-surface-container-low text-on-surface-variant"
+                }`}
+              >
+                <img
+                  src={v.photoUrl || "/images/car-hero.jpg"}
+                  alt={`${v.brand} ${v.model}`}
+                  className="w-7 h-7 rounded-full object-cover shrink-0"
+                />
+                <span className="text-xs font-bold whitespace-nowrap">
+                  {v.brand} {v.model}
+                </span>
+                <span className="font-mono text-[11px] tabular-nums">
+                  {v.plate}
+                </span>
+                {vAlerts.length > 0 && (
+                  <span className="w-2 h-2 rounded-full bg-warning" />
+                )}
+              </button>
+            );
+          })}
+          {onAddVehicle && (
+            <button
+              type="button"
+              onClick={onAddVehicle}
+              className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container text-xs font-semibold"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Vehículo</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Lienzo principal centrado y aireado */}
+      <main className="flex-1 max-w-[1220px] w-full mx-auto px-4 lg:px-8 py-6 lg:py-8 flex flex-col gap-6">
+        {subtitle && (
+          <p className="text-sm text-on-surface-variant -mb-2">{subtitle}</p>
+        )}
+        {children}
+      </main>
+
+      {/* Panel de alertas y calendario */}
       {alertsOpen && (
-        <div className="no-print fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
-          <div className="w-full max-w-md bg-surface-container-lowest h-full overflow-y-auto p-6 border-l border-outline-variant flex flex-col gap-5 animate-surface-enter">
+        <div className="no-print fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]">
+          <div className="w-full max-w-md bg-surface-container-lowest h-full overflow-y-auto p-6 border-l border-outline-variant flex flex-col gap-5 animate-drawer-in">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-headline text-xl font-bold text-on-surface">
                   Avisos y recordatorios
                 </h2>
                 <p className="text-xs text-on-surface-variant mt-0.5">
-                  Revisiones, seguro, IVTM, ITV y averías pendientes
+                  Revisiones, seguro, IVTM, ITV y averías
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAlertsOpen(false)}
-                className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface"
-                aria-label="Cerrar panel de avisos"
+                className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -286,8 +364,8 @@ export function AppShell({
                 </p>
                 <p className="text-xs text-on-surface-variant">
                   {state.notificationsEnabled
-                    ? "Activadas para recordatorios próximos"
-                    : "Actívalas para recibir avisos del navegador/móvil"}
+                    ? "Activadas para tus vencimientos"
+                    : "Recibe avisos cuando toque revisión o seguro"}
                 </p>
               </div>
               <button
@@ -295,19 +373,14 @@ export function AppShell({
                 onClick={handleEnableNotifications}
                 className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary text-xs font-semibold shrink-0"
               >
-                {state.notificationsEnabled ? "Probar aviso" : "Activar"}
+                {state.notificationsEnabled ? "Probar" : "Activar"}
               </button>
             </div>
 
             {allAlerts.length === 0 ? (
               <div className="rounded-2xl bg-surface-container-low p-6 text-center flex flex-col items-center gap-2">
                 <CheckCircle2 className="w-8 h-8 text-success" />
-                <p className="font-semibold text-on-surface">
-                  Todo tu garaje está al día
-                </p>
-                <p className="text-xs text-on-surface-variant">
-                  No tienes revisiones, seguros ni impuestos próximos a vencer.
-                </p>
+                <p className="font-semibold text-sm">Todo al día</p>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
@@ -340,9 +413,9 @@ export function AppShell({
                       <Link
                         href={alert.href}
                         onClick={() => setAlertsOpen(false)}
-                        className="px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container"
+                        className="px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold"
                       >
-                        Abrir módulo
+                        Abrir
                       </Link>
                       {alert.dueDate && (
                         <>
@@ -355,10 +428,10 @@ export function AppShell({
                                 dateIso: alert.dueDate!,
                               })
                             }
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold"
                           >
                             <CalendarPlus className="w-3.5 h-3.5 text-secondary" />
-                            <span>Calendario (.ics)</span>
+                            <span>.ics</span>
                           </button>
                           <a
                             href={buildGoogleCalendarUrl({
@@ -368,7 +441,7 @@ export function AppShell({
                             })}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-secondary hover:bg-surface-container"
+                            className="px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-secondary"
                           >
                             Google Calendar
                           </a>
@@ -383,241 +456,12 @@ export function AppShell({
         </div>
       )}
 
-      {/* Carrusel móvil de vehículos */}
-      <div className="no-print lg:hidden px-4 pt-3">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-            Tu garaje ({state.vehicles.length})
-          </span>
-          {onAddVehicle ? (
-            <button
-              type="button"
-              onClick={onAddVehicle}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-on-primary text-xs font-semibold"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Añadir</span>
-            </button>
-          ) : (
-            <Link
-              href="/?nuevo=1"
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container text-on-surface text-xs font-semibold"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Vehículo</span>
-            </Link>
-          )}
-        </div>
-        <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
-          {state.vehicles.map((v) => {
-            const selected = activeVehicle?.id === v.id;
-            const vAlerts = buildVehicleAlerts(v, state);
-            return (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => setActiveVehicleId(v.id)}
-                className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all duration-150 ${
-                  selected
-                    ? "border-2 border-primary bg-surface-container-lowest"
-                    : "border-outline-variant bg-surface-container-low"
-                }`}
-              >
-                <img
-                  src={v.photoUrl || "/images/car-hero.jpg"}
-                  alt={`${v.brand} ${v.model}`}
-                  className="w-11 h-8 rounded-lg object-cover shrink-0"
-                />
-                <div className="text-left">
-                  <p className="text-xs font-bold text-on-surface leading-tight whitespace-nowrap">
-                    {v.brand} {v.model}
-                  </p>
-                  <p className="font-mono text-[11px] text-on-surface-variant tabular-nums">
-                    {v.plate} · {formatNumberEs(v.currentKm)} km
-                  </p>
-                </div>
-                {vAlerts.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-warning text-on-warning text-[10px] font-bold">
-                    {vAlerts.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Cuerpo principal en cuadrícula de 12 columnas en escritorio */}
-      <div className="flex-1 max-w-[1320px] w-full mx-auto px-4 lg:px-8 py-5 lg:py-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Sidebar izquierda en escritorio */}
-        <aside className="no-print hidden lg:flex lg:col-span-4 xl:col-span-3 flex-col gap-5 sticky top-24">
-          {/* Bloque garaje */}
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-lg font-bold text-on-surface">
-                Tu garaje
-              </h2>
-              {onAddVehicle ? (
-                <button
-                  type="button"
-                  onClick={onAddVehicle}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Añadir</span>
-                </button>
-              ) : (
-                <Link
-                  href="/?nuevo=1"
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Añadir</span>
-                </Link>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              {state.vehicles.map((v) => {
-                const selected = activeVehicle?.id === v.id;
-                const metrics = calculateVehicleMetrics(v, state);
-                const vAlerts = buildVehicleAlerts(v, state);
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setActiveVehicleId(v.id)}
-                    className={`text-left rounded-[20px] p-3.5 flex flex-col gap-2.5 transition-all duration-150 ${
-                      selected
-                        ? "border-2 border-primary bg-surface-container-lowest"
-                        : "border border-outline-variant bg-surface-container-low hover:bg-surface-container-lowest"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 w-full">
-                      <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface tabular-nums">
-                        {v.plate}
-                      </span>
-                      {vAlerts.length > 0 ? (
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                            vAlerts.some((a) => a.severity === "urgent")
-                              ? "bg-primary text-on-primary"
-                              : "bg-warning text-on-warning"
-                          }`}
-                        >
-                          {vAlerts.length}{" "}
-                          {vAlerts.length === 1 ? "aviso" : "avisos"}
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-0.5 rounded-full bg-success text-on-success text-[11px] font-semibold">
-                          Al día
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={v.photoUrl || "/images/car-hero.jpg"}
-                        alt={`${v.brand} ${v.model}`}
-                        className="w-16 h-12 rounded-xl object-cover shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <h3 className="font-semibold text-sm text-on-surface truncate">
-                          {v.brand} {v.model}
-                        </h3>
-                        <p className="font-mono text-xs text-on-surface-variant tabular-nums">
-                          {formatNumberEs(v.currentKm)} km ·{" "}
-                          {formatNumberEs(metrics.costPerKm, 2)} €/km
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Navegación principal */}
-          <nav
-            aria-label="Secciones de GarajeBox"
-            className="card-organic p-2.5 flex flex-col gap-1"
-          >
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-full text-sm font-semibold transition-colors duration-150 ${
-                    isActive
-                      ? "bg-primary text-on-primary"
-                      : "text-on-surface hover:bg-surface-container-low"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </span>
-                  {item.pro && (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        isActive
-                          ? "bg-white/20 text-white"
-                          : "bg-secondary/15 text-secondary"
-                      }`}
-                    >
-                      IA
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Tarjeta lateral Pasaporte y PRO */}
-          <article className="rounded-[24px] bg-inverse-surface text-inverse-on-surface p-5 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between">
-              <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary text-[11px] font-bold">
-                {state.pro.active ? "PRO ACTIVO" : "IA PRO"}
-              </span>
-              <Sparkles className="w-4 h-4 text-inverse-primary" />
-            </div>
-            <h3 className="font-headline text-lg font-bold leading-snug">
-              Pasaporte y Tasación
-            </h3>
-            <p className="text-xs text-inverse-on-surface/80 leading-relaxed">
-              Genera un historial verificable con código QR o calcula cuánto
-              aportar para cambiar de coche.
-            </p>
-            <Link
-              href="/pasaporte"
-              className="mt-1 w-fit px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-semibold hover:opacity-95 transition-opacity"
-            >
-              Abrir Pasaporte IA
-            </Link>
-          </article>
-        </aside>
-
-        {/* Lienzo principal */}
-        <main className="lg:col-span-8 xl:col-span-9 flex flex-col gap-6 min-w-0">
-          {subtitle && (
-            <div className="flex flex-col gap-1">
-              <p className="text-sm text-on-surface-variant">{subtitle}</p>
-            </div>
-          )}
-          {children}
-        </main>
-      </div>
-
       {/* Dock flotante inferior en móvil */}
       <nav
         aria-label="Navegación móvil"
         className="no-print lg:hidden fixed bottom-3 inset-x-3 z-40 rounded-full bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant px-2 py-1.5 shadow-lg flex items-center justify-around"
       >
-        {NAV_ITEMS.slice(0, 6).map((item) => {
+        {MOBILE_DOCK_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive =
             item.href === "/"
@@ -627,18 +471,23 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
+              className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-colors ${
                 isActive
                   ? "bg-primary text-on-primary"
                   : "text-on-surface-variant hover:text-on-surface"
               }`}
             >
               <Icon className="w-4 h-4" />
-              <span className="mt-0.5 leading-none">{item.shortLabel}</span>
+              <span className="mt-0.5 leading-none">{item.label}</span>
             </Link>
           );
         })}
       </nav>
+
+      <QuickRegisterDrawer
+        open={quickOpen}
+        onClose={() => setQuickOpen(false)}
+      />
     </div>
   );
 }

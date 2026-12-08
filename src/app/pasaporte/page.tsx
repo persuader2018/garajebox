@@ -292,38 +292,47 @@ export default function PasaportePage() {
       ) : (
         <div className="flex flex-col gap-6">
           {/* BLOQUE 1: PASAPORTE PARA COMPRADORES */}
-          <section className="no-print card-organic p-6 flex flex-col gap-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary text-xs font-bold mb-1.5">
-                  <Sparkles className="w-3 h-3" /> Pasaporte IA PRO
-                </span>
-                <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface">
-                  Pasaporte del vehículo para venta
-                </h1>
-                <p className="text-sm text-on-surface-variant mt-1">
-                  Elige exactamente qué apartados quieres enseñar al comprador y
-                  comparte un enlace público o código QR.
-                </p>
+          <section className="no-print card-organic overflow-hidden flex flex-col gap-5 animate-reveal">
+            <div className="relative h-40 sm:h-48 overflow-hidden photo-zoom-wrap">
+              <img
+                src="/images/passport-editorial.jpg"
+                alt="Vehículo en garaje arquitectónico para Pasaporte"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#121315] via-[#121315]/55 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary text-xs font-bold mb-1.5">
+                    <Sparkles className="w-3 h-3" /> Pasaporte IA PRO
+                  </span>
+                  <h1 className="font-headline text-2xl sm:text-3xl font-bold text-white">
+                    Pasaporte del vehículo para venta
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  disabled={passportLoading}
+                  onClick={handleGeneratePassport}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-on-primary text-sm font-semibold disabled:opacity-60"
+                >
+                  {passportLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <FileBadge2 className="w-4 h-4" />
+                  )}
+                  <span>
+                    {passportLoading
+                      ? "Redactando pasaporte..."
+                      : "Generar pasaporte con IA"}
+                  </span>
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={passportLoading}
-                onClick={handleGeneratePassport}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-on-primary text-sm font-semibold disabled:opacity-60"
-              >
-                {passportLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <FileBadge2 className="w-4 h-4" />
-                )}
-                <span>
-                  {passportLoading
-                    ? "Redactando pasaporte..."
-                    : "Generar pasaporte con IA"}
-                </span>
-              </button>
             </div>
+            <div className="px-6 pb-6 flex flex-col gap-4">
+              <p className="text-sm text-on-surface-variant">
+                Elige exactamente qué apartados quieres enseñar al comprador y
+                comparte un enlace público o código QR.
+              </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {[
@@ -377,6 +386,7 @@ export default function PasaportePage() {
                 {passportError}
               </p>
             )}
+            </div>
           </section>
 
           {/* VISTA PREVIA DEL PASAPORTE GENERADO */}
