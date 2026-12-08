@@ -316,6 +316,7 @@ export interface ProSubscriptionState {
 
 export interface GarageState {
   version: number;
+  isDemoMode?: boolean;
   userName: string;
   theme: "light" | "dark";
   notificationsEnabled: boolean;

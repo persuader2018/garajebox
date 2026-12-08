@@ -8,7 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { INITIAL_GARAGE_STATE } from "@/data/seed";
+import { DEMO_GARAGE_STATE, EMPTY_GARAGE_STATE } from "@/data/seed";
 import { pullGarageFromCloud, pushGarageToCloud } from "@/lib/cloudSync";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type {
@@ -25,7 +25,7 @@ import type {
   Vehicle,
 } from "@/types/garage";
 
-const STORAGE_KEY = "garajebox_state_v1";
+const STORAGE_KEY = "garajebox_state_v2";
 
 interface AuthUserSummary {
   id: string;
@@ -75,6 +75,8 @@ interface GarageContextValue {
   setProState: (pro: ProSubscriptionState) => void;
   exportBackupJson: () => string;
   importBackupJson: (raw: string) => { ok: boolean; error?: string };
+  loadDemoData: () => void;
+  clearAllToEmpty: () => void;
   resetDemoData: () => void;
   syncNowWithCloud: () => Promise<void>;
   signOutCloud: () => Promise<void>;
@@ -91,8 +93,9 @@ function sanitizeLoadedState(parsed: Partial<GarageState>): GarageState {
       : vehicles[0]?.id || "";
 
   return {
-    version: 1,
-    userName: parsed.userName || "Conductor",
+    version: 2,
+    isDemoMode: Boolean(parsed.isDemoMode),
+    userName: parsed.userName || "Mi Garaje",
     theme: parsed.theme === "dark" ? "dark" : "light",
     notificationsEnabled: Boolean(parsed.notificationsEnabled),
     activeVehicleId,
@@ -124,7 +127,7 @@ function upsertById<T extends { id: string }>(list: T[], item: T): T[] {
 }
 
 export function GarageProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<GarageState>(INITIAL_GARAGE_STATE);
+  const [state, setState] = useState<GarageState>(EMPTY_GARAGE_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const [cloudStatus, setCloudStatus] = useState<
@@ -285,7 +288,7 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => {
       const vehicles = upsertById(prev.vehicles, vehicle);
       const activeVehicleId = prev.activeVehicleId || vehicle.id;
-      return { ...prev, vehicles, activeVehicleId };
+      return { ...prev, isDemoMode: false, vehicles, activeVehicleId };
     });
   }, []);
 
@@ -482,8 +485,16 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const loadDemoData = useCallback(() => {
+    setState(DEMO_GARAGE_STATE);
+  }, []);
+
+  const clearAllToEmpty = useCallback(() => {
+    setState(EMPTY_GARAGE_STATE);
+  }, []);
+
   const resetDemoData = useCallback(() => {
-    setState(INITIAL_GARAGE_STATE);
+    setState(DEMO_GARAGE_STATE);
   }, []);
 
   const activeVehicle = useMemo(
@@ -527,6 +538,8 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
     setProState,
     exportBackupJson,
     importBackupJson,
+    loadDemoData,
+    clearAllToEmpty,
     resetDemoData,
     syncNowWithCloud,
     signOutCloud,

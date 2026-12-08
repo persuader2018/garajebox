@@ -36,7 +36,7 @@ export default function LoginPage() {
           password,
         });
         if (err) throw err;
-        router.push("/");
+        router.push("/?welcome=1");
       } else {
         const { error: err } = await supabase.auth.signUp({
           email: email.trim(),
@@ -238,7 +238,7 @@ export default function LoginPage() {
 
           <div className="pt-2 border-t border-outline-variant flex flex-col gap-2">
             <Link
-              href="/"
+              href="/?welcome=1"
               className="w-full py-3 rounded-full bg-surface-container-low border border-outline-variant text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-surface-container"
             >
               <span>Entrar en modo local sin registro</span>

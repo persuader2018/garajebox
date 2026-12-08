@@ -32,10 +32,10 @@ export function ReceiptScannerButton({ onScanned }: ReceiptScannerButtonProps) {
     return (
       <Link
         href="/cuenta#pro"
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary/15 text-secondary text-xs font-semibold hover:bg-secondary/20 transition-colors"
+        className="pro-btn-premium inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs"
       >
-        <Sparkles className="w-3.5 h-3.5" />
-        <span>Escáner de tickets con IA (PRO)</span>
+        <Sparkles className="w-3.5 h-3.5 text-[#0066CC]" />
+        <span>Escáner de tickets IA (PRO)</span>
       </Link>
     );
   }
@@ -74,7 +74,7 @@ export function ReceiptScannerButton({ onScanned }: ReceiptScannerButtonProps) {
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-on-secondary text-xs font-semibold hover:opacity-95 transition-opacity">
+      <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#111827] text-white text-xs font-bold hover:opacity-90 transition-opacity">
         {loading ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
         ) : (

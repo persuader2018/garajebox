@@ -36,7 +36,8 @@ function CuentaContent() {
     setProState,
     exportBackupJson,
     importBackupJson,
-    resetDemoData,
+    loadDemoData,
+    clearAllToEmpty,
     syncNowWithCloud,
     signOutCloud,
   } = useGarage();
@@ -304,19 +305,30 @@ function CuentaContent() {
             <button
               type="button"
               onClick={() => {
+                loadDemoData();
+                setBackupMessage("Demo interactiva cargada.");
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Ver demo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 if (
                   window.confirm(
-                    "¿Restaurar los datos de ejemplo iniciales en este dispositivo?"
+                    "¿Vaciar este dispositivo para empezar desde cero con tus propios vehículos?"
                   )
                 ) {
-                  resetDemoData();
-                  setBackupMessage("Datos de ejemplo restaurados.");
+                  clearAllToEmpty();
+                  setBackupMessage("Garaje vaciado listo para tus vehículos.");
                 }
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface-variant"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restaurar demo</span>
+              <span>Vaciar garaje</span>
             </button>
           </div>
 
@@ -331,22 +343,22 @@ function CuentaContent() {
       {/* SUSCRIPCIÓN GARAJEBOX PRO */}
       <div id="pro">
         {state.pro.active ? (
-          <section className="rounded-[24px] border-2 border-success/40 bg-surface-container-lowest p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <section className="pro-surface-premium rounded-[28px] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-11 h-11 rounded-full bg-success text-on-success flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
+              <div className="w-11 h-11 rounded-2xl pro-pill-glass flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-[#38BDF8]" />
               </div>
               <div>
-                <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success text-xs font-bold">
+                <span className="px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-xs font-bold">
                   {state.pro.status === "trialing"
                     ? "Prueba gratuita 3 meses activa"
                     : "Suscripción PRO activa"}
                 </span>
-                <h2 className="font-headline text-2xl font-bold text-on-surface mt-1">
+                <h2 className="font-display text-2xl font-bold text-white mt-2">
                   GarajeBox PRO desbloqueado
                 </h2>
-                <p className="text-xs text-on-surface-variant mt-0.5">
-                  Tienes acceso completo a Guía DIY IA, análisis de pólizas,
+                <p className="text-xs text-white/75 mt-1">
+                  Acceso completo a Guía DIY IA, análisis de pólizas,
                   troubleshooting, escáner de tickets, pasaporte QR y tasación.
                   {state.pro.trialEnd
                     ? ` Fin del periodo de prueba: ${formatShortDate(
@@ -362,7 +374,7 @@ function CuentaContent() {
                 <button
                   type="button"
                   onClick={handleOpenStripePortal}
-                  className="px-4 py-2 rounded-full bg-surface-container text-xs font-semibold"
+                  className="pro-pill-glass px-4 py-2 rounded-full text-xs font-semibold"
                 >
                   Gestionar en Stripe
                 </button>
@@ -372,7 +384,7 @@ function CuentaContent() {
                 onClick={() =>
                   setProState({ active: false, status: "canceled" })
                 }
-                className="px-4 py-2 rounded-full bg-error-container text-on-error-container text-xs font-semibold"
+                className="px-4 py-2 rounded-full bg-red-500/20 border border-red-400/30 text-red-200 text-xs font-semibold"
               >
                 Desactivar prueba PRO
               </button>

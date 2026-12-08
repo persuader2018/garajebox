@@ -69,6 +69,11 @@ export default function AveriasPage() {
   const [brkParts, setBrkParts] = useState("");
   const [brkAttachments, setBrkAttachments] = useState<AttachedFile[]>([]);
 
+  const [activeSection, setActiveSection] = useState<"danos" | "averias">(
+    "danos"
+  );
+  const [showAddForm, setShowAddForm] = useState(false);
+
   const [diagnosingId, setDiagnosingId] = useState<string | null>(null);
   const [diagError, setDiagError] = useState<string | null>(null);
 
@@ -143,22 +148,56 @@ export default function AveriasPage() {
         </div>
       ) : (
         <>
-          {/* SECCIÓN 1: DAÑOS Y DESPERFECTOS */}
-          <section className="flex flex-col gap-4">
-            <div className="card-organic p-6">
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                {activeVehicle.brand} {activeVehicle.model} · {activeVehicle.plate}
-              </span>
-              <h1 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface mt-1">
-                Daños, arañazos y desperfectos
-              </h1>
-              <p className="text-sm text-on-surface-variant mt-1">
-                Documenta cada golpe, cristal picado o roce con sus fotos y zona
-                para controlar su reparación o demostrar su estado al venderlo.
-              </p>
+          {/* Selector limpio entre Daños y Averías */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-surface-container">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSection("danos");
+                  setShowAddForm(false);
+                }}
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors ${
+                  activeSection === "danos"
+                    ? "bg-surface-container-lowest text-on-surface shadow-xs"
+                    : "text-on-surface-variant"
+                }`}
+              >
+                Daños y desperfectos ({vehicleDamages.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSection("averias");
+                  setShowAddForm(false);
+                }}
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors ${
+                  activeSection === "averias"
+                    ? "bg-surface-container-lowest text-on-surface shadow-xs"
+                    : "text-on-surface-variant"
+                }`}
+              >
+                Averías e IA ({vehicleBreakdowns.length})
+              </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowAddForm((v) => !v)}
+              className="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-bold"
+            >
+              {showAddForm
+                ? "Ocultar formulario"
+                : activeSection === "danos"
+                ? "+ Añadir daño"
+                : "+ Registrar avería"}
+            </button>
+          </div>
 
+          {/* SECCIÓN 1: DAÑOS Y DESPERFECTOS */}
+          {activeSection === "danos" && (
+          <section className="flex flex-col gap-4">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {showAddForm && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -273,8 +312,9 @@ export default function AveriasPage() {
                   Guardar daño
                 </button>
               </form>
+              )}
 
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className={`${showAddForm ? "lg:col-span-7" : "lg:col-span-12"} grid grid-cols-1 sm:grid-cols-2 gap-4`}>
                 {vehicleDamages.length === 0 ? (
                   <div className="sm:col-span-2 card-organic p-8 text-center text-sm text-on-surface-variant">
                     Sin daños registrados. ¡Tu vehículo está impecable!
@@ -351,20 +391,22 @@ export default function AveriasPage() {
               </div>
             </div>
           </section>
+          )}
 
           {/* SECCIÓN 2: AVERÍAS Y TROUBLESHOOTING IA */}
-          <section id="troubleshooting" className="flex flex-col gap-4 mt-4">
-            <div className="card-organic p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {activeSection === "averias" && (
+          <section id="troubleshooting" className="flex flex-col gap-4">
+            <div className="pro-surface-premium rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary text-xs font-bold mb-1">
-                  <Sparkles className="w-3 h-3" /> Troubleshooting IA (PRO)
+                <span className="pro-pill-glass inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold mb-1.5">
+                  <Sparkles className="w-3 h-3 text-[#38BDF8]" /> Troubleshooting IA
                 </span>
-                <h2 className="font-headline text-2xl font-bold text-on-surface">
+                <h2 className="font-display text-xl font-bold text-white">
                   Histórico de averías y diagnóstico guiado
                 </h2>
-                <p className="text-sm text-on-surface-variant mt-1">
-                  Anota cualquier fallo mecánico o eléctrico, guíate con Gemini
-                  para diagnosticarlo por tu cuenta y registra la reparación.
+                <p className="text-xs text-white/75 mt-1">
+                  Registra fallos mecánicos y guíate con Gemini para localizar la
+                  causa paso a paso.
                 </p>
               </div>
             </div>
@@ -376,6 +418,7 @@ export default function AveriasPage() {
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {showAddForm && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -559,8 +602,9 @@ export default function AveriasPage() {
                   <span>Guardar avería</span>
                 </button>
               </form>
+              )}
 
-              <div className="lg:col-span-7 flex flex-col gap-4">
+              <div className={`${showAddForm ? "lg:col-span-7" : "lg:col-span-12"} flex flex-col gap-4`}>
                 {vehicleBreakdowns.map((br) => (
                   <article
                     key={br.id}
@@ -758,6 +802,7 @@ export default function AveriasPage() {
               </div>
             </div>
           </section>
+          )}
         </>
       )}
       <LegalFooter />

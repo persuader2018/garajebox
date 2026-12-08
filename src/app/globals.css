@@ -1,104 +1,91 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   GarajeBox — Rounded Organic Editorial Design System (v2 Mantenimiento-First)
-   Paleta: Porcelana (#FAF9FB) + Carmesí Deportivo (#95002A) + Azul IA (#006398)
-   Tipografía: Bricolage Grotesque (Display), Cabin (UI), DM Mono (Datos).
+   GarajeBox v3 — Apple-inspired Clean Luxury Automotive Design System
+   Tipografía unificada: Plus Jakarta Sans + SF Pro fallback + JetBrains Mono.
+   Espacio aireado, Safe Area Android/iOS garantizada y estética PRO Obsidian.
    ============================================================================ */
 
 :root {
-  --primary: #95002a;
+  --primary: #b80c36;
   --on-primary: #ffffff;
-  --primary-container: #be123c;
-  --on-primary-container: #ffd0d2;
+  --primary-container: #95002a;
+  --on-primary-container: #ffd6dd;
 
-  --secondary: #006398;
+  --secondary: #0066cc;
   --on-secondary: #ffffff;
-  --secondary-container: #5bb8fe;
-  --on-secondary-container: #00476e;
+  --secondary-container: #e8f2ff;
+  --on-secondary-container: #003d7a;
 
-  --tertiary: #00524b;
+  --tertiary: #0f766e;
   --on-tertiary: #ffffff;
-  --tertiary-container: #006c63;
-  --on-tertiary-container: #97eade;
 
-  --success: #0f766e;
+  --success: #0d8a5f;
   --on-success: #ffffff;
-  --warning: #b45309;
+  --warning: #c26a0a;
   --on-warning: #ffffff;
-  --error: #ba1a1a;
+  --error: #c81e1e;
   --on-error: #ffffff;
-  --error-container: #ffdad6;
-  --on-error-container: #93000a;
+  --error-container: #fde8e8;
+  --on-error-container: #8f1414;
 
-  --background: #faf9fb;
-  --on-background: #1a1c1d;
-  --surface: #faf9fb;
-  --surface-dim: #dadadc;
-  --surface-bright: #faf9fb;
+  --background: #f5f5f7;
+  --on-background: #1d1d1f;
+  --surface: #f5f5f7;
   --surface-container-lowest: #ffffff;
-  --surface-container-low: #f4f3f5;
-  --surface-container: #eeedef;
-  --surface-container-high: #e9e8ea;
-  --surface-container-highest: #e3e2e4;
-  --on-surface: #1a1c1d;
-  --surface-variant: #ffdadb;
-  --on-surface-variant: #5b4041;
-  --outline: #8f6f70;
-  --outline-variant: #e3bdbf;
-  --inverse-surface: #2f3032;
-  --inverse-on-surface: #f1f0f2;
-  --inverse-primary: #ffb2b7;
+  --surface-container-low: #f2f2f5;
+  --surface-container: #e8e8ed;
+  --surface-container-high: #dedee6;
+  --on-surface: #1d1d1f;
+  --surface-variant: #fce8ec;
+  --on-surface-variant: #6e6e73;
+  --outline: #aeaeb2;
+  --outline-variant: rgba(29, 29, 31, 0.09);
+  --inverse-surface: #141519;
+  --inverse-on-surface: #f5f5f7;
+  --inverse-primary: #ff6b8b;
 
-  --ease-gear: cubic-bezier(0.2, 0, 0, 1);
-  --font-bricolage: "Bricolage Grotesque";
-  --font-cabin: "Cabin";
-  --font-dm-mono: "DM Mono";
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 .dark {
-  --primary: #ffb2b7;
-  --on-primary: #67001b;
-  --primary-container: #be123c;
-  --on-primary-container: #ffd0d2;
+  --primary: #ff4d73;
+  --on-primary: #ffffff;
+  --primary-container: #c8143e;
+  --on-primary-container: #ffd6dd;
 
-  --secondary: #93ccff;
-  --on-secondary: #003351;
-  --secondary-container: #3198dc;
-  --on-secondary-container: #001221;
+  --secondary: #4da6ff;
+  --on-secondary: #001f3d;
+  --secondary-container: #122942;
+  --on-secondary-container: #b8dcff;
 
-  --tertiary: #82d5ca;
-  --on-tertiary: #003732;
-  --tertiary-container: #006c63;
-  --on-tertiary-container: #97eade;
-
-  --success: #14b8a6;
+  --success: #34d399;
   --on-success: #042f2e;
-  --warning: #f59e0b;
+  --warning: #fbbf24;
   --on-warning: #2b1700;
-  --error: #ffb4ab;
-  --on-error: #690005;
-  --error-container: #93000a;
-  --on-error-container: #ffdad6;
+  --error: #f87171;
+  --on-error: #450a0a;
+  --error-container: #451010;
+  --on-error-container: #fecaca;
 
-  --background: #121315;
-  --on-background: #e3e2e4;
-  --surface: #121315;
-  --surface-dim: #121315;
-  --surface-bright: #38393b;
-  --surface-container-lowest: #0d0e10;
-  --surface-container-low: #1a1c1d;
-  --surface-container: #1e2021;
-  --surface-container-high: #292a2c;
-  --surface-container-highest: #343537;
-  --on-surface: #e3e2e4;
-  --surface-variant: #5b4041;
-  --on-surface-variant: #e3bdbf;
-  --outline: #aa888a;
-  --outline-variant: #5b4041;
-  --inverse-surface: #1e2021;
-  --inverse-on-surface: #f1f0f2;
-  --inverse-primary: #bb0f3a;
+  --background: #0b0c0f;
+  --on-background: #f5f5f7;
+  --surface: #0b0c0f;
+  --surface-container-lowest: #15171c;
+  --surface-container-low: #1c1f26;
+  --surface-container: #242832;
+  --surface-container-high: #2e3340;
+  --on-surface: #f5f5f7;
+  --surface-variant: #3a1922;
+  --on-surface-variant: #9a9aa6;
+  --outline: #525566;
+  --outline-variant: rgba(255, 255, 255, 0.09);
+  --inverse-surface: #1d2028;
+  --inverse-on-surface: #ffffff;
+  --inverse-primary: #ff6b8b;
 }
 
 @theme inline {
@@ -114,8 +101,6 @@
 
   --color-tertiary: var(--tertiary);
   --color-on-tertiary: var(--on-tertiary);
-  --color-tertiary-container: var(--tertiary-container);
-  --color-on-tertiary-container: var(--on-tertiary-container);
 
   --color-success: var(--success);
   --color-on-success: var(--on-success);
@@ -129,13 +114,10 @@
   --color-background: var(--background);
   --color-on-background: var(--on-background);
   --color-surface: var(--surface);
-  --color-surface-dim: var(--surface-dim);
-  --color-surface-bright: var(--surface-bright);
   --color-surface-container-lowest: var(--surface-container-lowest);
   --color-surface-container-low: var(--surface-container-low);
   --color-surface-container: var(--surface-container);
   --color-surface-container-high: var(--surface-container-high);
-  --color-surface-container-highest: var(--surface-container-highest);
   --color-on-surface: var(--on-surface);
   --color-surface-variant: var(--surface-variant);
   --color-on-surface-variant: var(--on-surface-variant);
@@ -145,38 +127,49 @@
   --color-inverse-on-surface: var(--inverse-on-surface);
   --color-inverse-primary: var(--inverse-primary);
 
-  --font-display: var(--font-bricolage), system-ui, sans-serif;
-  --font-headline: var(--font-bricolage), system-ui, sans-serif;
-  --font-sans: var(--font-cabin), system-ui, sans-serif;
-  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
+  --font-display: var(--font-display);
+  --font-headline: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
 html,
 body {
   background-color: var(--background);
   color: var(--on-background);
-  font-family: var(--font-cabin), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: -0.008em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* Fondo editorial con trama técnica sutil + iluminación ambiental cálida */
+/* Safe area helpers para Android WebView / iOS PWA */
+.safe-top-bar {
+  padding-top: max(env(safe-area-inset-top, 0px), 12px);
+}
+
+html.is-android-webview .safe-top-bar {
+  padding-top: max(env(safe-area-inset-top, 0px), 34px);
+}
+
+.safe-bottom-dock {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 10px);
+}
+
 .garaje-ambient-bg {
   background-color: var(--surface);
   background-image:
-    radial-gradient(circle at 14% 10%, rgba(190, 18, 60, 0.065), transparent 38%),
-    radial-gradient(circle at 86% 18%, rgba(0, 99, 152, 0.065), transparent 40%),
-    radial-gradient(circle at 50% 92%, rgba(15, 118, 110, 0.045), transparent 44%),
-    radial-gradient(rgba(26, 28, 29, 0.045) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(circle at 12% 0%, rgba(184, 12, 54, 0.055), transparent 40%),
+    radial-gradient(circle at 90% 6%, rgba(0, 102, 204, 0.055), transparent 42%);
 }
 
 .dark .garaje-ambient-bg {
   background-image:
-    radial-gradient(circle at 14% 10%, rgba(190, 18, 60, 0.14), transparent 40%),
-    radial-gradient(circle at 86% 18%, rgba(49, 152, 220, 0.11), transparent 42%),
-    radial-gradient(circle at 50% 92%, rgba(20, 184, 166, 0.08), transparent 46%),
-    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(circle at 12% 0%, rgba(255, 77, 115, 0.11), transparent 42%),
+    radial-gradient(circle at 90% 6%, rgba(77, 166, 255, 0.1), transparent 44%);
 }
 
 .tabular-nums {
@@ -187,20 +180,87 @@ body {
   background-color: var(--surface-container-lowest);
   border: 1px solid var(--outline-variant);
   border-radius: 24px;
-  transition: transform 140ms var(--ease-gear), border-color 140ms ease-out,
-    background-color 140ms ease-out;
+  box-shadow: 0 2px 12px -4px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.025);
+  transition: transform 200ms var(--ease-apple), box-shadow 200ms var(--ease-apple),
+    border-color 180ms ease-out;
 }
 
 .card-interactive:hover {
   transform: translateY(-2px);
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.09), 0 2px 6px rgba(0, 0, 0, 0.03);
 }
 
 .card-interactive:active {
-  transform: scale(0.99);
+  transform: scale(0.985);
+}
+
+/* === LENGUAJE VISUAL PREMIUM PARA FUNCIONES PRO (Obsidian Titanium) === */
+.pro-surface-premium {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.24), transparent 44%),
+    radial-gradient(circle at 12% 92%, rgba(244, 63, 94, 0.22), transparent 48%),
+    linear-gradient(145deg, #0d0f16 0%, #151926 55%, #10131d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  box-shadow:
+    0 20px 44px -16px rgba(10, 14, 28, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.pro-pill-glass {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.06)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+}
+
+.pro-btn-premium {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  color: #0f172a;
+  font-weight: 700;
+  box-shadow: 0 8px 22px -6px rgba(255, 255, 255, 0.35);
+  transition: transform 180ms var(--ease-apple), box-shadow 180ms ease;
+}
+
+.pro-btn-premium:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -6px rgba(255, 255, 255, 0.48);
+}
+
+.pro-btn-premium::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.75) 50%,
+    transparent 75%
+  );
+  transform: translateX(-120%);
+  animation: proShimmer 3.6s ease-in-out infinite;
+}
+
+@keyframes proShimmer {
+  0%,
+  65% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
 }
 
 .photo-zoom-wrap img {
-  transition: transform 320ms var(--ease-gear);
+  transition: transform 420ms var(--ease-apple);
 }
 
 .photo-zoom-wrap:hover img {
@@ -210,7 +270,7 @@ body {
 @keyframes garajeReveal {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -221,11 +281,22 @@ body {
 @keyframes drawerSlideIn {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(28px);
   }
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -238,31 +309,61 @@ body {
   }
 }
 
+@keyframes introRingDraw {
+  from {
+    stroke-dashoffset: 280;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes introFadeOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
 .animate-reveal {
-  animation: garajeReveal 340ms var(--ease-gear) both;
+  animation: garajeReveal 380ms var(--ease-apple) both;
 }
 
 .animate-surface-enter {
-  animation: garajeReveal 240ms var(--ease-gear) both;
+  animation: sheetSlideUp 280ms var(--ease-apple) both;
 }
 
 .animate-drawer-in {
-  animation: drawerSlideIn 240ms var(--ease-gear) both;
+  animation: drawerSlideIn 260ms var(--ease-apple) both;
 }
 
 .animate-progress-bar {
   transform-origin: left;
-  animation: progressFill 520ms var(--ease-gear) both;
+  animation: progressFill 600ms var(--ease-apple) both;
+}
+
+.animate-intro-ring {
+  stroke-dasharray: 280;
+  stroke-dashoffset: 280;
+  animation: introRingDraw 950ms var(--ease-apple) forwards;
+}
+
+.animate-intro-exit {
+  animation: introFadeOut 420ms var(--ease-apple) forwards;
 }
 
 .delay-1 {
-  animation-delay: 65ms;
+  animation-delay: 70ms;
 }
 .delay-2 {
-  animation-delay: 130ms;
+  animation-delay: 140ms;
 }
 .delay-3 {
-  animation-delay: 195ms;
+  animation-delay: 210ms;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -285,7 +386,7 @@ body {
 @media print {
   body {
     background: #ffffff !important;
-    color: #1a1c1d !important;
+    color: #1d1d1f !important;
   }
   .no-print {
     display: none !important;

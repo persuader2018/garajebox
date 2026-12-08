@@ -6,7 +6,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { useGarage } from "@/lib/store";
 
 export default function BajaCuentaPage() {
-  const { authUser, signOutCloud } = useGarage();
+  const { authUser, signOutCloud, clearAllToEmpty } = useGarage();
   const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -33,6 +33,8 @@ export default function BajaCuentaPage() {
       });
 
       window.localStorage.removeItem("garajebox_state_v1");
+      window.localStorage.removeItem("garajebox_state_v2");
+      clearAllToEmpty();
       if (authUser) await signOutCloud();
       setStatus("Todos tus datos y tu cuenta han sido eliminados.");
     } catch {

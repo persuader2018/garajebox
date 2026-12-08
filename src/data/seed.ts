@@ -1,7 +1,30 @@
 import type { GarageState } from "@/types/garage";
 
-export const INITIAL_GARAGE_STATE: GarageState = {
-  version: 1,
+export const EMPTY_GARAGE_STATE: GarageState = {
+  version: 2,
+  isDemoMode: false,
+  userName: "Mi Garaje",
+  theme: "light",
+  notificationsEnabled: false,
+  activeVehicleId: "",
+  vehicles: [],
+  maintenances: [],
+  insurances: [],
+  taxes: [],
+  itvs: [],
+  fuelLogs: [],
+  expenses: [],
+  damages: [],
+  breakdowns: [],
+  pro: {
+    active: false,
+    status: "inactive",
+  },
+};
+
+export const DEMO_GARAGE_STATE: GarageState = {
+  version: 2,
+  isDemoMode: true,
   userName: "Carlos Ruiz",
   theme: "light",
   notificationsEnabled: false,

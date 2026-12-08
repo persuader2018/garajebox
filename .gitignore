@@ -22,6 +22,7 @@ signing-key-info.txt
 # Design archive
 diseño.zip
 diseño2.zip
+play-store-assets/
 
 # Logs & OS
 npm-debug.log*

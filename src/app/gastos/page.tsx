@@ -69,7 +69,11 @@ function GastosContent() {
     (urlTab && ["resumen", "seguros", "impuestos", "otros"].includes(urlTab)
       ? urlTab
       : "resumen");
-  const setTab = (next: GastosTab) => setSelectedTab(next);
+  const setTab = (next: GastosTab) => {
+    setSelectedTab(next);
+    setShowAddForm(false);
+  };
+  const [showAddForm, setShowAddForm] = useState(false);
 
   // Estado formulario Repostaje
   const [fuelDate, setFuelDate] = useState(() =>
@@ -206,6 +210,7 @@ function GastosContent() {
 
     if (data.kind === "combustible") {
       setTab("resumen");
+      setShowAddForm(true);
       setFuelDate(data.date);
       setFuelCost(String(data.amount || ""));
       if (data.liters) setFuelLiters(String(data.liters));
@@ -216,6 +221,7 @@ function GastosContent() {
 
     if (data.kind === "impuesto") {
       setTab("impuestos");
+      setShowAddForm(true);
       setTaxName(data.title || "IVTM Ayuntamiento");
       setTaxAmount(String(data.amount || ""));
       setTaxDue(data.date);
@@ -224,6 +230,7 @@ function GastosContent() {
 
     if (data.kind === "seguro") {
       setTab("seguros");
+      setShowAddForm(true);
       setInsCompany(data.provider || "");
       setInsCost(String(data.amount || ""));
       setInsFile(attached);
@@ -231,6 +238,7 @@ function GastosContent() {
     }
 
     setTab("otros");
+    setShowAddForm(true);
     setExpTitle(data.title || "");
     setExpDate(data.date);
     setExpAmount(String(data.amount || ""));
@@ -315,27 +323,36 @@ function GastosContent() {
             </div>
           </section>
 
-          {/* Navegación interna */}
-          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-surface-container w-fit">
-            {[
-              { id: "resumen" as const, label: "Coste/km y Combustible" },
-              { id: "seguros" as const, label: "Seguros y Póliza IA" },
-              { id: "impuestos" as const, label: "IVTM, ITV y Guantera" },
-              { id: "otros" as const, label: "Ruedas, multas y otros" },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${
-                  tab === item.id
-                    ? "bg-surface-container-lowest text-on-surface"
-                    : "text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+          {/* Navegación interna + botón desplegar formulario */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-surface-container w-fit">
+              {[
+                { id: "resumen" as const, label: "Coste/km" },
+                { id: "seguros" as const, label: "Seguros" },
+                { id: "impuestos" as const, label: "IVTM e ITV" },
+                { id: "otros" as const, label: "Otros gastos" },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors ${
+                    tab === item.id
+                      ? "bg-surface-container-lowest text-on-surface shadow-xs"
+                      : "text-on-surface-variant hover:text-on-surface"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAddForm((v) => !v)}
+              className="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-bold"
+            >
+              {showAddForm ? "Ocultar formulario" : "+ Añadir en esta sección"}
+            </button>
           </div>
 
           {/* TAB 1: RESUMEN Y COMBUSTIBLE */}
@@ -344,6 +361,7 @@ function GastosContent() {
               <ExpenseCharts metrics={metrics} fuelLogs={vehicleFuelLogs} />
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {showAddForm && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -440,8 +458,9 @@ function GastosContent() {
                     Añadir repostaje
                   </button>
                 </form>
+                )}
 
-                <div className="lg:col-span-7 card-organic p-5 flex flex-col gap-3">
+                <div className={`${showAddForm ? "lg:col-span-7" : "lg:col-span-12"} card-organic p-5 flex flex-col gap-3`}>
                   <h2 className="font-headline text-lg font-bold text-on-surface">
                     Historial de repostajes ({vehicleFuelLogs.length})
                   </h2>
@@ -534,6 +553,7 @@ function GastosContent() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {showAddForm && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -677,8 +697,9 @@ function GastosContent() {
                     Guardar póliza
                   </button>
                 </form>
+                )}
 
-                <div className="lg:col-span-7 flex flex-col gap-4">
+                <div className={`${showAddForm ? "lg:col-span-7" : "lg:col-span-12"} flex flex-col gap-4`}>
                   {policyError && (
                     <p className="text-xs font-semibold text-error bg-error-container px-4 py-2 rounded-full">
                       {policyError}
@@ -1205,6 +1226,7 @@ function GastosContent() {
           {/* TAB 4: NEUMÁTICOS, MULTAS Y OTROS GASTOS */}
           {tab === "otros" && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {showAddForm && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1300,8 +1322,9 @@ function GastosContent() {
                   Guardar gasto
                 </button>
               </form>
+              )}
 
-              <div className="lg:col-span-7 card-organic p-5 flex flex-col gap-3">
+              <div className={`${showAddForm ? "lg:col-span-7" : "lg:col-span-12"} card-organic p-5 flex flex-col gap-3`}>
                 <h2 className="font-headline text-lg font-bold text-on-surface">
                   Histórico de ruedas, multas y extras ({vehicleExpenses.length})
                 </h2>
