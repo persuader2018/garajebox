@@ -3,9 +3,10 @@
   "appName": "GarajeBox",
   "webDir": "www",
   "server": {
-    "url": "https://garajebox-inquicheck.vercel.app",
+    "url": "https://garajebox.vercel.app",
     "cleartext": false,
     "allowNavigation": [
+      "garajebox.vercel.app",
       "garajebox-inquicheck.vercel.app",
       "garajebox-app.vercel.app",
       "*.vercel.app",
