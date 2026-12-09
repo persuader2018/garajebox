@@ -1,4 +1,15 @@
-import type { GarageState } from "@/types/garage";
+import type { GarageState, NotificationSettings } from "@/types/garage";
+
+export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
+  enabled: false,
+  maintenance: true,
+  insurance: true,
+  itv: true,
+  taxes: true,
+  breakdowns: true,
+  advanceDays: 30,
+  advanceKm: 2000,
+};
 
 export const EMPTY_GARAGE_STATE: GarageState = {
   version: 2,
@@ -6,6 +17,7 @@ export const EMPTY_GARAGE_STATE: GarageState = {
   userName: "Mi Garaje",
   theme: "light",
   notificationsEnabled: false,
+  notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
   activeVehicleId: "",
   vehicles: [],
   maintenances: [],
@@ -28,6 +40,7 @@ export const DEMO_GARAGE_STATE: GarageState = {
   userName: "Carlos Ruiz",
   theme: "light",
   notificationsEnabled: false,
+  notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
   activeVehicleId: "v-cupra",
   vehicles: [
     {
@@ -36,6 +49,7 @@ export const DEMO_GARAGE_STATE: GarageState = {
       brand: "Cupra",
       model: "Formentor",
       version: "2.0 TSI 190 CV DSG",
+      engine: "2.0 TSI 190 CV",
       year: 2023,
       plate: "4821 MKL",
       vin: "VSSZZZKMZPR041821",
@@ -67,6 +81,7 @@ export const DEMO_GARAGE_STATE: GarageState = {
       brand: "Ducati",
       model: "Scrambler Icon",
       version: "803 cc",
+      engine: "803 cc bicilíndrico L",
       year: 2022,
       plate: "7104 LJP",
       fuelType: "gasolina",

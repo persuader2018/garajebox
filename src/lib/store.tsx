@@ -8,7 +8,12 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { DEMO_GARAGE_STATE, EMPTY_GARAGE_STATE } from "@/data/seed";
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  DEMO_GARAGE_STATE,
+  EMPTY_GARAGE_STATE,
+} from "@/data/seed";
+import { addMonthsIso } from "@/lib/calculations";
 import { pullGarageFromCloud, pushGarageToCloud } from "@/lib/cloudSync";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type {
@@ -20,6 +25,7 @@ import type {
   InsurancePolicy,
   ItvRecord,
   MaintenanceTask,
+  NotificationSettings,
   ProSubscriptionState,
   TaxRecord,
   Vehicle,
@@ -42,6 +48,7 @@ interface GarageContextValue {
   setActiveVehicleId: (id: string) => void;
   setTheme: (theme: "light" | "dark") => void;
   setNotificationsEnabled: (enabled: boolean) => void;
+  setNotificationSettings: (patch: Partial<NotificationSettings>) => void;
   setUserName: (name: string) => void;
   // Vehículos
   upsertVehicle: (vehicle: Vehicle) => void;
@@ -50,6 +57,17 @@ interface GarageContextValue {
   // Mantenimiento
   upsertMaintenance: (task: MaintenanceTask) => void;
   deleteMaintenance: (id: string) => void;
+  applyMaintenancePlan: (
+    vehicleId: string,
+    tasks: MaintenanceTask[],
+    mode: "replace_pending" | "append"
+  ) => void;
+  markAllMaintenanceUpToDate: (
+    vehicleId: string,
+    refDateIso: string,
+    refKm: number,
+    recordInHistory: boolean
+  ) => void;
   // Seguros
   upsertInsurance: (policy: InsurancePolicy) => void;
   deleteInsurance: (id: string) => void;
@@ -92,12 +110,20 @@ function sanitizeLoadedState(parsed: Partial<GarageState>): GarageState {
       ? parsed.activeVehicleId
       : vehicles[0]?.id || "";
 
+  const enabled =
+    parsed.notificationSettings?.enabled ?? Boolean(parsed.notificationsEnabled);
+
   return {
     version: 2,
     isDemoMode: Boolean(parsed.isDemoMode),
     userName: parsed.userName || "Mi Garaje",
     theme: parsed.theme === "dark" ? "dark" : "light",
-    notificationsEnabled: Boolean(parsed.notificationsEnabled),
+    notificationsEnabled: enabled,
+    notificationSettings: {
+      ...DEFAULT_NOTIFICATION_SETTINGS,
+      ...(parsed.notificationSettings || {}),
+      enabled,
+    },
     activeVehicleId,
     vehicles,
     maintenances: Array.isArray(parsed.maintenances) ? parsed.maintenances : [],
@@ -277,8 +303,34 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setNotificationsEnabled = useCallback((notificationsEnabled: boolean) => {
-    setState((prev) => ({ ...prev, notificationsEnabled }));
+    setState((prev) => ({
+      ...prev,
+      notificationsEnabled,
+      notificationSettings: {
+        ...DEFAULT_NOTIFICATION_SETTINGS,
+        ...(prev.notificationSettings || {}),
+        enabled: notificationsEnabled,
+      },
+    }));
   }, []);
+
+  const setNotificationSettings = useCallback(
+    (patch: Partial<NotificationSettings>) => {
+      setState((prev) => {
+        const merged: NotificationSettings = {
+          ...DEFAULT_NOTIFICATION_SETTINGS,
+          ...(prev.notificationSettings || {}),
+          ...patch,
+        };
+        return {
+          ...prev,
+          notificationsEnabled: merged.enabled,
+          notificationSettings: merged,
+        };
+      });
+    },
+    []
+  );
 
   const setUserName = useCallback((userName: string) => {
     setState((prev) => ({ ...prev, userName }));
@@ -350,6 +402,92 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
       maintenances: prev.maintenances.filter((x) => x.id !== id),
     }));
   }, []);
+
+  const applyMaintenancePlan = useCallback(
+    (
+      vehicleId: string,
+      tasks: MaintenanceTask[],
+      mode: "replace_pending" | "append"
+    ) => {
+      setState((prev) => {
+        const preserved =
+          mode === "replace_pending"
+            ? prev.maintenances.filter(
+                (m) => !(m.vehicleId === vehicleId && m.status === "pendiente")
+              )
+            : prev.maintenances;
+        return {
+          ...prev,
+          maintenances: [...tasks, ...preserved],
+        };
+      });
+    },
+    []
+  );
+
+  const markAllMaintenanceUpToDate = useCallback(
+    (
+      vehicleId: string,
+      refDateIso: string,
+      refKm: number,
+      recordInHistory: boolean
+    ) => {
+      setState((prev) => {
+        const updated = prev.maintenances.map((task) => {
+          if (task.vehicleId !== vehicleId || task.status !== "pendiente") {
+            return task;
+          }
+          return {
+            ...task,
+            lastDoneKm: refKm,
+            lastDoneDate: refDateIso,
+            nextDueKm:
+              typeof task.intervalKm === "number" && task.intervalKm > 0
+                ? refKm + task.intervalKm
+                : task.nextDueKm,
+            nextDueDate:
+              typeof task.intervalMonths === "number" && task.intervalMonths > 0
+                ? addMonthsIso(refDateIso, task.intervalMonths)
+                : task.nextDueDate,
+          };
+        });
+
+        const vehicles = prev.vehicles.map((v) =>
+          v.id === vehicleId && refKm > v.currentKm
+            ? { ...v, currentKm: refKm, updatedAt: new Date().toISOString() }
+            : v
+        );
+
+        const nextMaintenances = recordInHistory
+          ? [
+              {
+                id: `m-uptodate-${Date.now()}`,
+                vehicleId,
+                title: "Puesta al día del plan de mantenimiento",
+                category: "revision_general" as const,
+                status: "realizada" as const,
+                completedDate: refDateIso,
+                completedKm: refKm,
+                lastDoneDate: refDateIso,
+                lastDoneKm: refKm,
+                executor: "taller" as const,
+                notes:
+                  "Todas las tareas del plan marcadas al día en esta fecha y kilometraje.",
+                attachments: [],
+              },
+              ...updated,
+            ]
+          : updated;
+
+        return {
+          ...prev,
+          vehicles,
+          maintenances: nextMaintenances,
+        };
+      });
+    },
+    []
+  );
 
   const upsertInsurance = useCallback((policy: InsurancePolicy) => {
     setState((prev) => ({
@@ -515,12 +653,15 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
     setActiveVehicleId,
     setTheme,
     setNotificationsEnabled,
+    setNotificationSettings,
     setUserName,
     upsertVehicle,
     deleteVehicle,
     updateVehicleKm,
     upsertMaintenance,
     deleteMaintenance,
+    applyMaintenancePlan,
+    markAllMaintenanceUpToDate,
     upsertInsurance,
     deleteInsurance,
     upsertTax,

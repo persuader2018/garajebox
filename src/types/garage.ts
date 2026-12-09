@@ -39,6 +39,7 @@ export interface Vehicle {
   brand: string;
   model: string;
   version: string;
+  engine?: string;
   year: number;
   plate: string;
   vin?: string;
@@ -89,6 +90,7 @@ export interface MaintenanceTask {
   timeSpentMinutes?: number;
   partsUsed?: string;
   notes?: string;
+  planSource?: "ai" | "template" | "manual";
   attachments: AttachedFile[];
 }
 
@@ -314,12 +316,24 @@ export interface ProSubscriptionState {
   mode?: "stripe" | "test_simulator";
 }
 
+export interface NotificationSettings {
+  enabled: boolean;
+  maintenance: boolean;
+  insurance: boolean;
+  itv: boolean;
+  taxes: boolean;
+  breakdowns: boolean;
+  advanceDays: number;
+  advanceKm: number;
+}
+
 export interface GarageState {
   version: number;
   isDemoMode?: boolean;
   userName: string;
   theme: "light" | "dark";
   notificationsEnabled: boolean;
+  notificationSettings?: NotificationSettings;
   activeVehicleId: string;
   vehicles: Vehicle[];
   maintenances: MaintenanceTask[];

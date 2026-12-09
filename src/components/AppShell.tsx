@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -14,6 +14,7 @@ import {
   Moon,
   Plus,
   ReceiptText,
+  Settings,
   Sparkles,
   Sun,
   UserCircle2,
@@ -24,7 +25,9 @@ import { useGarage } from "@/lib/store";
 import { buildAllGarageAlerts, buildVehicleAlerts } from "@/lib/calculations";
 import {
   buildGoogleCalendarUrl,
+  downloadAllAlertsIcs,
   downloadIcsReminder,
+  getNotificationPermissionState,
   requestBrowserNotifications,
   showBrowserNotification,
 } from "@/lib/calendar";
@@ -85,16 +88,46 @@ export function AppShell({
     if (perm === "granted") {
       setNotificationsEnabled(true);
       const top = allAlerts[0];
-      showBrowserNotification(
+      await showBrowserNotification(
         "Alertas de GarajeBox activadas",
         top
           ? `${top.vehicleTitle}: ${top.title}`
-          : "Te avisaremos cuando se acerque una revisión, ITV, IVTM o seguro."
+          : "Te avisaremos cuando se acerque una revisión, ITV, IVTM o seguro.",
+        "garajebox-test"
       );
     } else {
       setNotificationsEnabled(false);
     }
   };
+
+  // Disparo diario automático de avisos urgentes/próximos si las notificaciones están habilitadas
+  useEffect(() => {
+    const isEnabled =
+      state.notificationSettings?.enabled ?? state.notificationsEnabled;
+    if (!isEnabled || allAlerts.length === 0) return;
+    if (getNotificationPermissionState() !== "granted") return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+      const raw = window.localStorage.getItem("garajebox_notified_v1");
+      const sentMap: Record<string, string> = raw ? JSON.parse(raw) : {};
+      const nextToNotify = allAlerts.find((a) => sentMap[a.id] !== today);
+      if (!nextToNotify) return;
+
+      sentMap[nextToNotify.id] = today;
+      window.localStorage.setItem(
+        "garajebox_notified_v1",
+        JSON.stringify(sentMap)
+      );
+      void showBrowserNotification(
+        `${nextToNotify.vehicleTitle}: ${nextToNotify.title}`,
+        nextToNotify.detail,
+        `garajebox-${nextToNotify.id}`
+      );
+    } catch {
+      // Ignorar errores de almacenamiento privado
+    }
+  }, [allAlerts, state.notificationSettings, state.notificationsEnabled]);
 
   return (
     <div className="min-h-screen flex flex-col pb-28 lg:pb-12">
@@ -337,24 +370,46 @@ export function AppShell({
               </button>
             </div>
 
-            <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-4 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-on-surface">
-                  Notificaciones en este dispositivo
-                </p>
-                <p className="text-xs text-on-surface-variant">
-                  {state.notificationsEnabled
-                    ? "Activadas"
-                    : "Recibe avisos antes de cada vencimiento"}
-                </p>
+            <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-on-surface">
+                    Notificaciones en este dispositivo
+                  </p>
+                  <p className="text-xs text-on-surface-variant">
+                    {state.notificationsEnabled
+                      ? `Activadas · Antelación ${state.notificationSettings?.advanceDays ?? 30} días`
+                      : "Recibe avisos de mantenimiento, seguro, ITV e IVTM"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleEnableNotifications}
+                  className="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-semibold shrink-0"
+                >
+                  {state.notificationsEnabled ? "Probar" : "Activar"}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleEnableNotifications}
-                className="px-4 py-2 rounded-full bg-primary text-on-primary text-xs font-semibold shrink-0"
-              >
-                {state.notificationsEnabled ? "Probar" : "Activar"}
-              </button>
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant">
+                <Link
+                  href="/cuenta#notificaciones"
+                  onClick={() => setAlertsOpen(false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface"
+                >
+                  <Settings className="w-3.5 h-3.5 text-secondary" />
+                  <span>Gestionar avisos</span>
+                </Link>
+                {allAlerts.some((a) => Boolean(a.dueDate)) && (
+                  <button
+                    type="button"
+                    onClick={() => downloadAllAlertsIcs(allAlerts)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-secondary"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5" />
+                    <span>Exportar todos (.ics)</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {allAlerts.length === 0 ? (

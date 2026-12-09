@@ -36,6 +36,7 @@ export function VehicleFormModal({
   const [brand, setBrand] = useState(initial?.brand || "");
   const [model, setModel] = useState(initial?.model || "");
   const [version, setVersion] = useState(initial?.version || "");
+  const [engine, setEngine] = useState(initial?.engine || "");
   const [year, setYear] = useState(String(initial?.year || new Date().getFullYear()));
   const [plate, setPlate] = useState(initial?.plate || "");
   const [vin, setVin] = useState(initial?.vin || "");
@@ -90,6 +91,7 @@ export function VehicleFormModal({
       brand: brand.trim(),
       model: model.trim(),
       version: version.trim(),
+      engine: engine.trim() || undefined,
       year: Number(year) || new Date().getFullYear(),
       plate: plate.trim().toUpperCase(),
       vin: vin.trim().toUpperCase() || undefined,
@@ -221,7 +223,7 @@ export function VehicleFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                 Marca *
@@ -250,13 +252,25 @@ export function VehicleFormModal({
             </div>
             <div>
               <label className="block text-xs font-semibold text-on-surface-variant mb-1">
-                Motor / Versión
+                Motor / cilindrada
+              </label>
+              <input
+                type="text"
+                value={engine}
+                onChange={(e) => setEngine(e.target.value)}
+                placeholder="Ej. 1.5 TSI 150 CV, 2.0 TDI, 64 kWh"
+                className="w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+                Acabado / versión
               </label>
               <input
                 type="text"
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
-                placeholder="Ej. 2.0 TSI 190 CV"
+                placeholder="Ej. DSG, VZ, Comfort"
                 className="w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface"
               />
             </div>

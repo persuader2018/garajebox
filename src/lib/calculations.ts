@@ -242,11 +242,22 @@ export function buildVehicleAlerts(
 ): VehicleAlert[] {
   const alerts: VehicleAlert[] = [];
   const vehicleTitle = `${vehicle.brand} ${vehicle.model}`;
+  const prefs = {
+    maintenance: state.notificationSettings?.maintenance ?? true,
+    insurance: state.notificationSettings?.insurance ?? true,
+    itv: state.notificationSettings?.itv ?? true,
+    taxes: state.notificationSettings?.taxes ?? true,
+    breakdowns: state.notificationSettings?.breakdowns ?? true,
+    advanceDays: state.notificationSettings?.advanceDays ?? 30,
+    advanceKm: state.notificationSettings?.advanceKm ?? 2000,
+  };
 
   // 1. Mantenimientos pendientes
-  const pendingMaint = state.maintenances.filter(
-    (m) => m.vehicleId === vehicle.id && m.status === "pendiente"
-  );
+  const pendingMaint = prefs.maintenance
+    ? state.maintenances.filter(
+        (m) => m.vehicleId === vehicle.id && m.status === "pendiente"
+      )
+    : [];
   for (const task of pendingMaint) {
     const kmLeft =
       typeof task.nextDueKm === "number" ? task.nextDueKm - vehicle.currentKm : null;
@@ -271,8 +282,8 @@ export function buildVehicleAlerts(
         href: "/mantenimiento",
       });
     } else if (
-      (kmLeft !== null && kmLeft <= 2000) ||
-      (daysLeft !== null && daysLeft <= 30)
+      (kmLeft !== null && kmLeft <= prefs.advanceKm) ||
+      (daysLeft !== null && daysLeft <= prefs.advanceDays)
     ) {
       alerts.push({
         id: `maint-${task.id}`,
@@ -282,7 +293,7 @@ export function buildVehicleAlerts(
         severity: "warning",
         title: `Toca ${task.title}`,
         detail:
-          kmLeft !== null && kmLeft <= 2000
+          kmLeft !== null && kmLeft <= prefs.advanceKm
             ? `En ${formatNumberEs(kmLeft)} km`
             : `En ${daysLeft} días (${formatShortDate(task.nextDueDate)})`,
         dueDate: task.nextDueDate,
@@ -292,7 +303,9 @@ export function buildVehicleAlerts(
   }
 
   // 2. Seguros
-  const policies = state.insurances.filter((i) => i.vehicleId === vehicle.id);
+  const policies = prefs.insurance
+    ? state.insurances.filter((i) => i.vehicleId === vehicle.id)
+    : [];
   for (const pol of policies) {
     const d = daysUntil(pol.endDate);
     if (d !== null && d <= 0) {
@@ -307,7 +320,7 @@ export function buildVehicleAlerts(
         dueDate: pol.endDate,
         href: "/gastos?tab=seguros",
       });
-    } else if (d !== null && d <= (pol.alertDaysBefore || 45)) {
+    } else if (d !== null && d <= (pol.alertDaysBefore || prefs.advanceDays)) {
       alerts.push({
         id: `ins-${pol.id}`,
         vehicleId: vehicle.id,
@@ -323,12 +336,12 @@ export function buildVehicleAlerts(
   }
 
   // 3. Impuestos (IVTM pendientes)
-  const pendingTaxes = state.taxes.filter(
-    (t) => t.vehicleId === vehicle.id && !t.paid
-  );
+  const pendingTaxes = prefs.taxes
+    ? state.taxes.filter((t) => t.vehicleId === vehicle.id && !t.paid)
+    : [];
   for (const tax of pendingTaxes) {
     const d = daysUntil(tax.dueDate);
-    if (d !== null && d <= 45) {
+    if (d !== null && d <= prefs.advanceDays) {
       alerts.push({
         id: `tax-${tax.id}`,
         vehicleId: vehicle.id,
@@ -347,30 +360,34 @@ export function buildVehicleAlerts(
   }
 
   // 4. ITV
-  const vehicleItvs = state.itvs
-    .filter((i) => i.vehicleId === vehicle.id)
-    .sort((a, b) => b.inspectionDate.localeCompare(a.inspectionDate));
-  const nextItvDate =
-    vehicleItvs[0]?.nextDueDate || calculateSuggestedNextItv(vehicle);
-  const itvDays = daysUntil(nextItvDate);
-  if (itvDays !== null && itvDays <= 45) {
-    alerts.push({
-      id: `itv-${vehicle.id}`,
-      vehicleId: vehicle.id,
-      vehicleTitle,
-      kind: "itv",
-      severity: itvDays <= 0 ? "urgent" : "warning",
-      title: itvDays <= 0 ? "ITV caducada" : `ITV en ${itvDays} días`,
-      detail: `Fecha límite: ${formatShortDate(nextItvDate)}`,
-      dueDate: nextItvDate,
-      href: "/gastos?tab=impuestos",
-    });
+  if (prefs.itv) {
+    const vehicleItvs = state.itvs
+      .filter((i) => i.vehicleId === vehicle.id)
+      .sort((a, b) => b.inspectionDate.localeCompare(a.inspectionDate));
+    const nextItvDate =
+      vehicleItvs[0]?.nextDueDate || calculateSuggestedNextItv(vehicle);
+    const itvDays = daysUntil(nextItvDate);
+    if (itvDays !== null && itvDays <= prefs.advanceDays) {
+      alerts.push({
+        id: `itv-${vehicle.id}`,
+        vehicleId: vehicle.id,
+        vehicleTitle,
+        kind: "itv",
+        severity: itvDays <= 0 ? "urgent" : "warning",
+        title: itvDays <= 0 ? "ITV caducada" : `ITV en ${itvDays} días`,
+        detail: `Fecha límite: ${formatShortDate(nextItvDate)}`,
+        dueDate: nextItvDate,
+        href: "/gastos?tab=impuestos",
+      });
+    }
   }
 
   // 5. Averías abiertas
-  const openBreakdowns = state.breakdowns.filter(
-    (b) => b.vehicleId === vehicle.id && b.status === "abierta"
-  );
+  const openBreakdowns = prefs.breakdowns
+    ? state.breakdowns.filter(
+        (b) => b.vehicleId === vehicle.id && b.status === "abierta"
+      )
+    : [];
   for (const br of openBreakdowns) {
     alerts.push({
       id: `br-${br.id}`,

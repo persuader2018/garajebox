@@ -62,6 +62,7 @@ export default function HomePage() {
   const [detailTask, setDetailTask] = useState<MaintenanceTask | null>(null);
   const [kmQuickEdit, setKmQuickEdit] = useState(false);
   const [kmValue, setKmValue] = useState("");
+  const [newVehicleBanner, setNewVehicleBanner] = useState<string | null>(null);
 
   const metrics = useMemo(() => {
     if (!activeVehicle) return null;
@@ -218,7 +219,41 @@ export default function HomePage() {
         </div>
       ) : (
         /* === VISTA PRINCIPAL AIREADA CON VEHÍCULO ACTIVO === */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="flex flex-col gap-5">
+          {newVehicleBanner && (
+            <div className="rounded-[24px] pro-surface-premium p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl pro-pill-glass flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5 text-[#38BDF8]" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    ¿Generamos el plan de mantenimiento de tu {newVehicleBanner}?
+                  </p>
+                  <p className="text-xs text-white/75">
+                    Calculado automáticamente según marca, modelo, motor y kilómetros actuales.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/mantenimiento?plan=1"
+                  className="pro-btn-premium px-4 py-2 rounded-full text-xs"
+                >
+                  Generar plan ahora
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setNewVehicleBanner(null)}
+                  className="px-3 py-2 rounded-full pro-pill-glass text-xs font-semibold"
+                >
+                  Más tarde
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* COLUMNA IZQUIERDA (5 cols): Ficha visual limpia */}
           <section className="lg:col-span-5 flex flex-col gap-4 animate-reveal">
             <article className="relative rounded-[28px] overflow-hidden bg-[#121318] text-white photo-zoom-wrap shadow-sm">
@@ -251,8 +286,13 @@ export default function HomePage() {
                     {activeVehicle.brand} {activeVehicle.model}
                   </h1>
                   <p className="text-xs text-white/75 mt-0.5">
-                    {activeVehicle.version || activeVehicle.year} ·{" "}
-                    {activeVehicle.ownerName}
+                    {[
+                      activeVehicle.engine,
+                      activeVehicle.version || activeVehicle.year,
+                      activeVehicle.ownerName,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                   <p className="font-mono text-xl font-bold text-white tabular-nums mt-2">
                     {formatNumberEs(activeVehicle.currentKm)} km
@@ -464,28 +504,38 @@ export default function HomePage() {
                   </div>
                 </>
               ) : (
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h2 className="font-display text-xl font-bold text-on-surface">
                       Revisiones al día
                     </h2>
                     <p className="text-xs text-on-surface-variant mt-0.5">
-                      Sin tareas pendientes ahora mismo.
+                      Sin tareas pendientes. Genera el plan recomendado por marca
+                      y motor o añade una revisión manual.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setMaintModal({
-                        open: true,
-                        task: null,
-                        defaultStatus: "pendiente",
-                      })
-                    }
-                    className="px-4 py-2.5 rounded-full bg-primary text-on-primary text-xs font-bold shrink-0"
-                  >
-                    + Programar
-                  </button>
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    <Link
+                      href="/mantenimiento?plan=1"
+                      className="pro-btn-premium inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Generar plan</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMaintModal({
+                          open: true,
+                          task: null,
+                          defaultStatus: "pendiente",
+                        })
+                      }
+                      className="px-4 py-2.5 rounded-full bg-primary text-on-primary text-xs font-bold shrink-0"
+                    >
+                      + Programar
+                    </button>
+                  </div>
                 </div>
               )}
             </article>
@@ -597,6 +647,7 @@ export default function HomePage() {
               </div>
             </article>
           </section>
+          </div>
         </div>
       )}
 
@@ -607,8 +658,12 @@ export default function HomePage() {
           initial={vehicleModal.editing}
           defaultOwnerName={state.userName}
           onSave={(v) => {
+            const isNew = !vehicleModal.editing;
             upsertVehicle(v);
             setVehicleModal({ open: false, editing: null });
+            if (isNew) {
+              setNewVehicleBanner(`${v.brand} ${v.model}`);
+            }
           }}
           onDelete={(id) => {
             deleteVehicle(id);

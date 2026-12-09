@@ -66,6 +66,68 @@ export function buildGoogleCalendarUrl(params: {
   return url.toString();
 }
 
+export function downloadAllAlertsIcs(
+  alerts: Array<{
+    title: string;
+    vehicleTitle: string;
+    detail: string;
+    dueDate?: string;
+  }>
+) {
+  const dated = alerts.filter((a) => Boolean(a.dueDate));
+  if (dated.length === 0) return;
+
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const events = dated.map((a, idx) => {
+    const dateCompact = toIcsDate(a.dueDate!);
+    return [
+      "BEGIN:VEVENT",
+      `UID:garajebox-batch-${Date.now()}-${idx}@garajebox.app`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${dateCompact}`,
+      `DTEND;VALUE=DATE:${dateCompact}`,
+      `SUMMARY:${escapeIcsText(`${a.vehicleTitle}: ${a.title}`)}`,
+      `DESCRIPTION:${escapeIcsText(a.detail)}`,
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:Recordatorio GarajeBox",
+      "TRIGGER:-P7D",
+      "END:VALARM",
+      "END:VEVENT",
+    ].join("\r\n");
+  });
+
+  const content = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//GarajeBox//Recordatorios Garaje//ES",
+    "CALSCALE:GREGORIAN",
+    ...events,
+    "END:VCALENDAR",
+  ].join("\r\n");
+
+  const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `garajebox-avisos-${new Date().toISOString().slice(0, 10)}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function getNotificationPermissionState():
+  | "granted"
+  | "denied"
+  | "default"
+  | "unsupported" {
+  if (typeof window === "undefined" || !("Notification" in window)) {
+    return "unsupported";
+  }
+  return Notification.permission;
+}
+
 export async function requestBrowserNotifications(): Promise<
   "granted" | "denied" | "unsupported"
 > {
@@ -73,11 +135,19 @@ export async function requestBrowserNotifications(): Promise<
     return "unsupported";
   }
   if (Notification.permission === "granted") return "granted";
-  const result = await Notification.requestPermission();
-  return result === "granted" ? "granted" : "denied";
+  try {
+    const result = await Notification.requestPermission();
+    return result === "granted" ? "granted" : "denied";
+  } catch {
+    return "denied";
+  }
 }
 
-export function showBrowserNotification(title: string, body: string) {
+export async function showBrowserNotification(
+  title: string,
+  body: string,
+  tag = "garajebox-alert"
+) {
   if (
     typeof window === "undefined" ||
     !("Notification" in window) ||
@@ -86,11 +156,27 @@ export function showBrowserNotification(title: string, body: string) {
     return;
   }
   try {
+    if ("serviceWorker" in navigator) {
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+      ]);
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(title, {
+          body,
+          icon: "/icon-garajebox.svg",
+          badge: "/icon-garajebox.svg",
+          tag,
+        });
+        return;
+      }
+    }
     new Notification(title, {
       body,
       icon: "/icon-garajebox.svg",
+      tag,
     });
   } catch {
-    // Silencioso en entornos móviles donde Notification requiere ServiceWorker
+    // Silencioso en WebViews restringidos
   }
 }
