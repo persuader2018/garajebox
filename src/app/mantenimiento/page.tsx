@@ -99,7 +99,7 @@ function MantenimientoContent() {
   };
 
   return (
-    <AppShell title="Taller">
+    <AppShell title="Mantenimiento">
       {!activeVehicle ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
@@ -575,7 +575,7 @@ export default function MantenimientoPage() {
   return (
     <Suspense
       fallback={
-        <AppShell title="Taller">
+        <AppShell title="Mantenimiento">
           <div className="h-72 rounded-[24px] bg-surface-container animate-pulse" />
         </AppShell>
       }

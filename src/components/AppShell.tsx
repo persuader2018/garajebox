@@ -39,7 +39,7 @@ interface AppShellProps {
 
 const MOBILE_DOCK_ITEMS = [
   { href: "/", label: "Garaje", icon: Home },
-  { href: "/mantenimiento", label: "Taller", icon: Wrench },
+  { href: "/mantenimiento", label: "Mantenimiento", icon: Wrench },
   { href: "/gastos", label: "Gastos", icon: ReceiptText },
   { href: "/guia-ia", label: "IA", icon: Sparkles },
 ];

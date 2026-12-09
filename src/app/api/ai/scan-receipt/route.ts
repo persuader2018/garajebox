@@ -4,12 +4,24 @@ import { callGeminiJson, parseDataUrlBase64 } from "@/lib/gemini";
 import { guardProAiRequest } from "@/lib/proGuard";
 
 const schema = z.object({
-  proActive: z.boolean(),
+  proActive: z.boolean().optional(),
   imageDataUrl: z.string().min(20),
 });
 
+export type UniversalReceiptKind =
+  | "combustible"
+  | "mantenimiento"
+  | "averia"
+  | "dano"
+  | "multa"
+  | "neumaticos"
+  | "seguro"
+  | "impuesto"
+  | "itv"
+  | "otro";
+
 interface ScannedReceipt {
-  kind: "combustible" | "mantenimiento" | "impuesto" | "seguro" | "otro";
+  kind: UniversalReceiptKind;
   title: string;
   date: string;
   amount: number;
@@ -26,7 +38,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Imagen no válida." }, { status: 400 });
   }
 
-  const blocked = guardProAiRequest(req, parsed.data.proActive);
+  const blocked = guardProAiRequest(req, true);
   if (blocked) return blocked;
 
   const img = parseDataUrlBase64(parsed.data.imageDataUrl);
@@ -36,13 +48,23 @@ export async function POST(req: NextRequest) {
     const { data, modelUsed } = await callGeminiJson<ScannedReceipt>({
       parts: [
         {
-          text: `Analiza esta foto de ticket o factura relacionada con un vehículo (gasolinera, taller mecánico, recibo IVTM, neumáticos, ITV o seguro).
-Extrae los datos en JSON:
-- kind: "combustible" | "mantenimiento" | "impuesto" | "seguro" | "otro"
-- title: concepto breve en español (ej. "Repostaje 95 E5", "Cambio aceite y filtro", "Recibo IVTM")
+          text: `Analiza esta foto de ticket, multa o factura relacionada con un vehículo y clasifícala en su apartado exacto.
+Devuelve un JSON con:
+- kind: elige uno de estos valores exactos según el contenido:
+  * "combustible": gasolinera, recarga eléctrica, diésel, AdBlue en surtidor
+  * "mantenimiento": revisión periódica, aceite, filtros, pastillas de desgaste, mantenimiento programado
+  * "averia": reparación mecánica/eléctrica por fallo, grúa, alternador, sensor, inyector, embrague
+  * "dano": chapa, pintura, golpe, luna rota, retrovisor o desperfecto estético
+  * "multa": sanción de tráfico, DGT, ORA/SER, ayuntamiento
+  * "neumaticos": cambio o reparación de ruedas, paralelo, equilibrado
+  * "seguro": recibo o póliza de seguro del vehículo
+  * "impuesto": IVTM, impuesto de circulación u otras tasas municipales
+  * "itv": inspección técnica de vehículos
+  * "otro": peajes, parking, lavado, accesorios u otros gastos
+- title: concepto breve en español (ej. "Cambio aceite y filtro", "Multa ORA", "Reparación alternador")
 - date: fecha en formato YYYY-MM-DD (si no se lee clara, usa ${todayIso})
 - amount: importe total numérico en euros (ej. 68.40)
-- provider: gasolinera, taller, aseguradora o ayuntamiento
+- provider: taller, gasolinera, aseguradora, organismo o comercio
 - liters: litros si es combustible (0 si no aplica)
 - km: kilometraje si aparece en factura (0 si no aplica)
 - notes: resumen corto de detalles o conceptos leídos`,
@@ -59,7 +81,18 @@ Extrae los datos en JSON:
         properties: {
           kind: {
             type: "STRING",
-            enum: ["combustible", "mantenimiento", "impuesto", "seguro", "otro"],
+            enum: [
+              "combustible",
+              "mantenimiento",
+              "averia",
+              "dano",
+              "multa",
+              "neumaticos",
+              "seguro",
+              "impuesto",
+              "itv",
+              "otro",
+            ],
           },
           title: { type: "STRING" },
           date: { type: "STRING" },

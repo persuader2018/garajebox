@@ -17,6 +17,9 @@ export interface VehicleMetrics {
   totalWithPurchaseCost: number;
   costPerKm: number;
   costPerKmWithPurchase: number;
+  avgAnnualCost: number;
+  yearlyTotals: Array<{ year: number; total: number }>;
+  totalDamagesAndBreakdownsCost: number;
   avgConsumptionL100: number | null;
   totalLiters: number;
   breakdownByCategory: Array<{
@@ -137,9 +140,24 @@ export function calculateVehicleMetrics(
   const taxCost = taxes.reduce((acc, t) => acc + (t.amount || 0), 0);
   const itvCost = itvs.reduce((acc, itv) => acc + (itv.cost || 0), 0);
   const fuelCost = fuelLogs.reduce((acc, f) => acc + (f.totalCost || 0), 0);
+  const expensesAveriasCost = expenses
+    .filter((e) => e.category === "averias")
+    .reduce((acc, e) => acc + (e.amount || 0), 0);
+  const expensesDanosCost = expenses
+    .filter((e) => e.category === "danos")
+    .reduce((acc, e) => acc + (e.amount || 0), 0);
+  const otherExpensesOnlyCost = expenses
+    .filter((e) => e.category !== "averias" && e.category !== "danos")
+    .reduce((acc, e) => acc + (e.amount || 0), 0);
+
   const otherExpensesCost = expenses.reduce((acc, e) => acc + (e.amount || 0), 0);
-  const breakdownCost = breakdowns.reduce((acc, b) => acc + (b.repairCost || 0), 0);
-  const damageRepairCost = damages.reduce((acc, d) => acc + (d.repairCost || 0), 0);
+  const breakdownCost =
+    breakdowns.reduce((acc, b) => acc + (b.repairCost || 0), 0) +
+    expensesAveriasCost;
+  const damageRepairCost =
+    damages.reduce((acc, d) => acc + (d.repairCost || 0), 0) +
+    expensesDanosCost;
+  const totalDamagesAndBreakdownsCost = breakdownCost + damageRepairCost;
 
   const totalRunningCost =
     maintenanceCost +
@@ -147,11 +165,46 @@ export function calculateVehicleMetrics(
     taxCost +
     itvCost +
     fuelCost +
-    otherExpensesCost +
+    otherExpensesOnlyCost +
     breakdownCost +
     damageRepairCost;
 
   const totalWithPurchaseCost = totalRunningCost + (vehicle.purchasePrice || 0);
+
+  // Desglose por año y coste medio anual
+  const yearMap = new Map<number, number>();
+  const addYearAmount = (iso: string | undefined, amount: number | undefined, fallbackYear?: number) => {
+    const val = amount || 0;
+    if (val <= 0) return;
+    let yr = fallbackYear;
+    if (!yr && iso && /^\d{4}/.test(iso)) {
+      yr = Number(iso.slice(0, 4));
+    }
+    if (!yr || Number.isNaN(yr)) {
+      yr = new Date().getFullYear();
+    }
+    yearMap.set(yr, (yearMap.get(yr) || 0) + val);
+  };
+
+  for (const m of maintenances) addYearAmount(m.completedDate, m.cost);
+  for (const i of insurances) addYearAmount(i.startDate, i.annualCost);
+  for (const t of taxes) addYearAmount(t.paidDate || t.dueDate, t.amount, t.year);
+  for (const itv of itvs) addYearAmount(itv.inspectionDate, itv.cost);
+  for (const f of fuelLogs) addYearAmount(f.date, f.totalCost);
+  for (const e of expenses) addYearAmount(e.date, e.amount);
+  for (const b of breakdowns) addYearAmount(b.repairDate || b.date, b.repairCost);
+  for (const d of damages) addYearAmount(d.date, d.repairCost);
+
+  const yearlyTotals = Array.from(yearMap.entries())
+    .map(([year, total]) => ({ year, total }))
+    .sort((a, b) => b.year - a.year);
+
+  const purchaseYear = vehicle.purchaseDate
+    ? Number(vehicle.purchaseDate.slice(0, 4))
+    : new Date().getFullYear();
+  const elapsedYears = Math.max(1, new Date().getFullYear() - purchaseYear + 1);
+  const yearsDenominator = Math.max(1, Math.max(yearlyTotals.length, elapsedYears > 1 ? yearlyTotals.length || 1 : 1));
+  const avgAnnualCost = totalRunningCost / yearsDenominator;
 
   const kmDriven = Math.max(1, vehicle.currentKm - vehicle.initialKm);
   const effectiveKmForAverage =
@@ -211,7 +264,7 @@ export function calculateVehicleMetrics(
     {
       id: "other",
       label: "Ruedas, multas y otros",
-      amount: otherExpensesCost,
+      amount: otherExpensesOnlyCost,
       color: "#64748B",
     },
   ].filter((item) => item.amount > 0);
@@ -230,6 +283,9 @@ export function calculateVehicleMetrics(
     totalWithPurchaseCost,
     costPerKm,
     costPerKmWithPurchase,
+    avgAnnualCost,
+    yearlyTotals,
+    totalDamagesAndBreakdownsCost,
     avgConsumptionL100,
     totalLiters,
     breakdownByCategory,

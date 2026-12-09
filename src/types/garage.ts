@@ -167,6 +167,8 @@ export type ExpenseCategory =
   | "peajes_parking"
   | "lavado_cuidado"
   | "accesorios"
+  | "averias"
+  | "danos"
   | "otros";
 
 export interface ExpenseRecord {

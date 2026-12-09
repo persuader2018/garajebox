@@ -5,8 +5,6 @@ import { useSearchParams } from "next/navigation";
 import {
   CalendarPlus,
   ExternalLink,
-  FileText,
-  FolderLock,
   Fuel,
   Loader2,
   Paperclip,
@@ -18,10 +16,6 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ExpenseCharts } from "@/components/expenses/ExpenseCharts";
-import {
-  ReceiptScannerButton,
-  type ScannedReceiptPayload,
-} from "@/components/expenses/ReceiptScannerButton";
 import { useGarage } from "@/lib/store";
 import {
   calculateSuggestedNextItv,
@@ -36,7 +30,6 @@ import { readFileAsAttached } from "@/lib/files";
 import type {
   AttachedFile,
   ExpenseCategory,
-  GloveboxDoc,
   InsurancePolicy,
 } from "@/types/garage";
 
@@ -47,7 +40,6 @@ function GastosContent() {
   const {
     state,
     activeVehicle,
-    upsertVehicle,
     upsertFuelLog,
     deleteFuelLog,
     upsertInsurance,
@@ -133,12 +125,6 @@ function GastosContent() {
     undefined
   );
 
-  // Estado Guantera
-  const [docCategory, setDocCategory] =
-    useState<GloveboxDoc["category"]>("ficha_tecnica");
-  const [docTitle, setDocTitle] = useState("");
-  const [docFile, setDocFile] = useState<AttachedFile | undefined>(undefined);
-
   const metrics = useMemo(
     () => (activeVehicle ? calculateVehicleMetrics(activeVehicle, state) : null),
     [activeVehicle, state]
@@ -197,53 +183,6 @@ function GastosContent() {
     );
   }, [activeVehicle, vehicleItvs]);
 
-  const handleScannedReceipt = (data: ScannedReceiptPayload) => {
-    const attached: AttachedFile = {
-      id: `scan-${Date.now()}`,
-      name: data.fileName,
-      mimeType: "image/jpeg",
-      url: data.fileDataUrl,
-      uploadedAt: new Date().toISOString(),
-    };
-
-    if (data.kind === "combustible") {
-      setTab("resumen");
-      setShowAddForm(true);
-      setFuelDate(data.date);
-      setFuelCost(String(data.amount || ""));
-      if (data.liters) setFuelLiters(String(data.liters));
-      if (data.km) setFuelKm(String(data.km));
-      setFuelStation(data.provider || "");
-      return;
-    }
-
-    if (data.kind === "impuesto") {
-      setTab("impuestos");
-      setShowAddForm(true);
-      setTaxName(data.title || "IVTM Ayuntamiento");
-      setTaxAmount(String(data.amount || ""));
-      setTaxDue(data.date);
-      return;
-    }
-
-    if (data.kind === "seguro") {
-      setTab("seguros");
-      setShowAddForm(true);
-      setInsCompany(data.provider || "");
-      setInsCost(String(data.amount || ""));
-      setInsFile(attached);
-      return;
-    }
-
-    setTab("otros");
-    setShowAddForm(true);
-    setExpTitle(data.title || "");
-    setExpDate(data.date);
-    setExpAmount(String(data.amount || ""));
-    setExpProvider(data.provider || "");
-    setExpAttachment(attached);
-  };
-
   const handleAnalyzePolicy = async (pol: InsurancePolicy) => {
     if (!activeVehicle) return;
     setPolicyError(null);
@@ -301,6 +240,9 @@ function GastosContent() {
                     <span className="font-mono text-primary tabular-nums">
                       {formatNumberEs(metrics.costPerKm, 2)} €/km
                     </span>
+                    <span className="text-base sm:text-lg font-semibold text-on-surface-variant ml-2">
+                      · {formatEur(metrics.avgAnnualCost, 0)}/año
+                    </span>
                   </h1>
                   <p className="text-sm text-on-surface-variant mt-1">
                     Uso acumulado: {formatEur(metrics.totalRunningCost)} · Con
@@ -309,7 +251,6 @@ function GastosContent() {
                     {formatNumberEs(metrics.costPerKmWithPurchase, 2)} €/km)
                   </p>
                 </div>
-                <ReceiptScannerButton onScanned={handleScannedReceipt} />
               </div>
               <div className="md:col-span-4 h-40 md:h-full min-h-[160px] overflow-hidden">
                 <img
@@ -1086,132 +1027,11 @@ function GastosContent() {
                     </div>
                   ))}
                 </article>
-
-                {/* Guantera digital */}
-                <article className="card-organic p-5 flex flex-col gap-3">
-                  <h2 className="font-headline text-lg font-bold text-on-surface flex items-center gap-2">
-                    <FolderLock className="w-5 h-5 text-secondary" />
-                    <span>Guantera digital</span>
-                  </h2>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!docTitle.trim()) return;
-                      const nextDoc: GloveboxDoc = {
-                        id: `doc-${Date.now()}`,
-                        category: docCategory,
-                        title: docTitle.trim(),
-                        file: docFile,
-                        createdAt: new Date().toISOString(),
-                      };
-                      upsertVehicle({
-                        ...activeVehicle,
-                        gloveboxDocs: [nextDoc, ...activeVehicle.gloveboxDocs],
-                      });
-                      setDocTitle("");
-                      setDocFile(undefined);
-                    }}
-                    className="flex flex-col gap-2"
-                  >
-                    <div className="flex gap-2">
-                      <select
-                        value={docCategory}
-                        onChange={(e) =>
-                          setDocCategory(
-                            e.target.value as GloveboxDoc["category"]
-                          )
-                        }
-                        className="rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs"
-                      >
-                        <option value="ficha_tecnica">Ficha técnica</option>
-                        <option value="permiso_circulacion">
-                          Permiso circulación
-                        </option>
-                        <option value="distintivo">Distintivo DGT</option>
-                        <option value="manual">Manual fabricante</option>
-                        <option value="otro">Otro documento</option>
-                      </select>
-                      <input
-                        type="text"
-                        value={docTitle}
-                        onChange={(e) => setDocTitle(e.target.value)}
-                        placeholder="Nombre del documento"
-                        className="flex-1 rounded-2xl border border-outline-variant bg-surface-container-low px-3 py-2 text-sm"
-                        required
-                      />
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-xs font-semibold">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>
-                          {docFile ? docFile.name : "Subir foto / PDF"}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*,application/pdf"
-                          onChange={async (e) => {
-                            const f = e.target.files?.[0];
-                            if (f) setDocFile(await readFileAsAttached(f));
-                          }}
-                          className="hidden"
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className="px-4 py-1.5 rounded-full bg-secondary text-on-secondary text-xs font-semibold"
-                      >
-                        Guardar
-                      </button>
-                    </div>
-                  </form>
-
-                  <div className="flex flex-col gap-2">
-                    {activeVehicle.gloveboxDocs.map((d) => (
-                      <div
-                        key={d.id}
-                        className="rounded-2xl bg-surface-container-low px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <FileText className="w-4 h-4 text-secondary shrink-0" />
-                          <span className="font-semibold truncate">
-                            {d.title}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {d.file && (
-                            <a
-                              href={d.file.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-secondary underline font-semibold"
-                            >
-                              Abrir
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              upsertVehicle({
-                                ...activeVehicle,
-                                gloveboxDocs: activeVehicle.gloveboxDocs.filter(
-                                  (x) => x.id !== d.id
-                                ),
-                              })
-                            }
-                            className="text-error"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </article>
               </div>
             </div>
           )}
 
-          {/* TAB 4: NEUMÁTICOS, MULTAS Y OTROS GASTOS */}
+          {/* TAB 4: AVERÍAS, DAÑOS, NEUMÁTICOS, MULTAS Y OTROS GASTOS */}
           {tab === "otros" && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {showAddForm && (
@@ -1248,6 +1068,8 @@ function GastosContent() {
                   className="rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm"
                 >
                   <option value="neumaticos">Neumáticos / ruedas</option>
+                  <option value="averias">Averías</option>
+                  <option value="danos">Daños y golpes</option>
                   <option value="multas">Multas</option>
                   <option value="peajes_parking">Peajes y parking</option>
                   <option value="lavado_cuidado">Lavado y detailing</option>

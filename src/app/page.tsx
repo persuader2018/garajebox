@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Edit3,
   FileBadge2,
+  FolderLock,
   Hammer,
   Plus,
   ReceiptText,
@@ -18,6 +19,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { GloveboxDrawer } from "@/components/garage/GloveboxDrawer";
 import { VehicleFormModal } from "@/components/garage/VehicleFormModal";
 import { MaintenanceModal } from "@/components/maintenance/MaintenanceModal";
 import { HistoryDetailDrawer } from "@/components/maintenance/HistoryDetailDrawer";
@@ -59,6 +61,7 @@ export default function HomePage() {
   const [kmQuickEdit, setKmQuickEdit] = useState(false);
   const [kmValue, setKmValue] = useState("");
   const [newVehicleBanner, setNewVehicleBanner] = useState<string | null>(null);
+  const [gloveboxOpen, setGloveboxOpen] = useState(false);
 
   const metrics = useMemo(() => {
     if (!activeVehicle) return null;
@@ -352,7 +355,7 @@ export default function HomePage() {
                     Seguros e ITV
                   </p>
                   <p className="text-xs text-on-surface-variant mt-0.5">
-                    Póliza y guantera
+                    Póliza e IVTM
                   </p>
                 </div>
                 <Shield className="w-5 h-5 text-secondary shrink-0" />
@@ -375,16 +378,38 @@ export default function HomePage() {
                 href="/averias"
                 className="card-organic card-interactive p-4 flex items-center justify-between gap-2"
               >
-                <div>
-                  <p className="text-sm font-bold text-on-surface">
-                    Daños y averías
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-on-surface truncate">
+                    Daños y desperfectos
                   </p>
-                  <p className="text-xs text-on-surface-variant mt-0.5">
-                    Fotos y fallos
+                  <p className="font-mono text-xs font-semibold text-warning mt-0.5">
+                    {formatEur(metrics.totalDamagesAndBreakdownsCost, 0)}
                   </p>
                 </div>
                 <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
               </Link>
+
+              <button
+                type="button"
+                onClick={() => setGloveboxOpen(true)}
+                className="col-span-2 card-organic card-interactive p-4 flex items-center justify-between gap-3 text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                    <FolderLock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-on-surface">
+                      Guantera digital
+                    </p>
+                    <p className="text-xs text-on-surface-variant">
+                      Ficha técnica, permiso, etiqueta y manuales (
+                      {activeVehicle.gloveboxDocs?.length || 0})
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" />
+              </button>
             </div>
           </section>
 
@@ -650,6 +675,15 @@ export default function HomePage() {
             setMaintModal({ open: true, task: t, defaultStatus: "realizada" })
           }
           onDelete={(id) => deleteMaintenance(id)}
+        />
+      )}
+
+      {activeVehicle && (
+        <GloveboxDrawer
+          open={gloveboxOpen}
+          vehicle={activeVehicle}
+          onSaveVehicle={(v) => upsertVehicle(v)}
+          onClose={() => setGloveboxOpen(false)}
         />
       )}
     </AppShell>

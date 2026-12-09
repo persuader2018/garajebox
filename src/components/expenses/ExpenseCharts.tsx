@@ -135,6 +135,65 @@ export function ExpenseCharts({ metrics, fuelLogs }: ExpenseChartsProps) {
           </div>
         )}
       </article>
+
+      {/* Coste total por año (incluyendo todos los gastos) */}
+      <article className="lg:col-span-2 card-organic p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-headline text-lg font-bold text-on-surface">
+              Coste por año (todos los gastos incluidos)
+            </h3>
+            <p className="text-xs text-on-surface-variant">
+              Suma anual de combustible, mantenimiento, seguro, impuestos, ITV, averías, daños y otros.
+            </p>
+          </div>
+          <div className="text-right">
+            <span className="block text-[11px] text-on-surface-variant">
+              Media anual
+            </span>
+            <span className="font-mono text-xl font-bold text-primary tabular-nums">
+              {formatEur(metrics.avgAnnualCost, 0)} / año
+            </span>
+          </div>
+        </div>
+
+        {metrics.yearlyTotals.length === 0 ? (
+          <p className="text-xs text-on-surface-variant">
+            Todavía no hay gastos registrados para calcular el desglose por año.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {metrics.yearlyTotals.map((row) => {
+              const maxYr = Math.max(
+                1,
+                ...metrics.yearlyTotals.map((y) => y.total)
+              );
+              const pct = Math.round((row.total / maxYr) * 100);
+              return (
+                <div
+                  key={row.year}
+                  className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-sm font-bold text-on-surface">
+                      Año {row.year}
+                    </span>
+                    <span className="font-mono text-sm font-bold text-primary tabular-nums">
+                      {formatEur(row.total)}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${Math.max(8, pct)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </article>
     </div>
   );
 }

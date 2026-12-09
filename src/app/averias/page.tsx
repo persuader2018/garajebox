@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Camera,
   CheckCircle2,
   Hammer,
-  Loader2,
   Paperclip,
   Plus,
   Sparkles,
@@ -16,11 +16,15 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useGarage } from "@/lib/store";
-import { formatEur, formatNumberEs, formatShortDate } from "@/lib/calculations";
+import {
+  calculateVehicleMetrics,
+  formatEur,
+  formatNumberEs,
+  formatShortDate,
+} from "@/lib/calculations";
 import { readFileAsAttached } from "@/lib/files";
 import type {
   AttachedFile,
-  BreakdownRecord,
   DamageSeverity,
   DamageZone,
   MaintenanceExecutor,
@@ -72,9 +76,6 @@ export default function AveriasPage() {
   );
   const [showAddForm, setShowAddForm] = useState(false);
 
-  const [diagnosingId, setDiagnosingId] = useState<string | null>(null);
-  const [diagError, setDiagError] = useState<string | null>(null);
-
   const vehicleDamages = useMemo(
     () =>
       activeVehicle
@@ -95,50 +96,34 @@ export default function AveriasPage() {
     [activeVehicle, state.breakdowns]
   );
 
-  const runAiTroubleshooting = async (br: BreakdownRecord) => {
-    if (!activeVehicle) return;
-    setDiagError(null);
-    setDiagnosingId(br.id);
-    try {
-      const photo = br.attachments.find((a) =>
-        a.mimeType.startsWith("image/")
-      )?.url;
-      const res = await fetch("/api/ai/troubleshoot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          proActive: state.pro.active,
-          vehicle: {
-            type: activeVehicle.type,
-            brand: activeVehicle.brand,
-            model: activeVehicle.model,
-            version: activeVehicle.version,
-            year: activeVehicle.year,
-            fuelType: activeVehicle.fuelType,
-            currentKm: activeVehicle.currentKm,
-          },
-          title: br.title,
-          symptoms: br.symptoms,
-          photoDataUrl: photo,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.diagnosis) {
-        throw new Error(json.error || "No se pudo completar el diagnóstico.");
-      }
-      upsertBreakdown({ ...br, aiDiagnosis: json.diagnosis });
-    } catch (err) {
-      setDiagError(
-        err instanceof Error ? err.message : "Error conectando con Gemini."
-      );
-    } finally {
-      setDiagnosingId(null);
-    }
-  };
+  const damageExpenses = useMemo(
+    () =>
+      activeVehicle
+        ? state.expenses
+            .filter((e) => e.vehicleId === activeVehicle.id && e.category === "danos")
+            .sort((a, b) => b.date.localeCompare(a.date))
+        : [],
+    [activeVehicle, state.expenses]
+  );
+
+  const breakdownExpenses = useMemo(
+    () =>
+      activeVehicle
+        ? state.expenses
+            .filter((e) => e.vehicleId === activeVehicle.id && e.category === "averias")
+            .sort((a, b) => b.date.localeCompare(a.date))
+        : [],
+    [activeVehicle, state.expenses]
+  );
+
+  const metrics = useMemo(
+    () => (activeVehicle ? calculateVehicleMetrics(activeVehicle, state) : null),
+    [activeVehicle, state]
+  );
 
   return (
-    <AppShell title="Averías">
-      {!activeVehicle ? (
+    <AppShell title="Daños y desperfectos">
+      {!activeVehicle || !metrics ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
             Añade primero un vehículo en el Garaje.
@@ -146,6 +131,34 @@ export default function AveriasPage() {
         </div>
       ) : (
         <>
+          {/* Resumen económico de daños y averías */}
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <article className="card-organic p-4">
+              <p className="text-xs text-on-surface-variant font-medium">
+                Gasto en daños y golpes
+              </p>
+              <p className="font-mono text-xl font-bold text-warning tabular-nums mt-1">
+                {formatEur(metrics.damageRepairCost)}
+              </p>
+            </article>
+            <article className="card-organic p-4">
+              <p className="text-xs text-on-surface-variant font-medium">
+                Gasto en averías
+              </p>
+              <p className="font-mono text-xl font-bold text-primary tabular-nums mt-1">
+                {formatEur(metrics.breakdownCost)}
+              </p>
+            </article>
+            <article className="card-organic p-4">
+              <p className="text-xs text-on-surface-variant font-medium">
+                Total daños y averías
+              </p>
+              <p className="font-mono text-xl font-bold text-on-surface tabular-nums mt-1">
+                {formatEur(metrics.totalDamagesAndBreakdownsCost)}
+              </p>
+            </article>
+          </section>
+
           {/* Selector limpio entre Daños y Averías */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center gap-1 p-1 rounded-full bg-surface-container">
@@ -161,7 +174,7 @@ export default function AveriasPage() {
                     : "text-on-surface-variant"
                 }`}
               >
-                Daños y desperfectos ({vehicleDamages.length})
+                Daños y desperfectos ({vehicleDamages.length + damageExpenses.length})
               </button>
               <button
                 type="button"
@@ -175,7 +188,7 @@ export default function AveriasPage() {
                     : "text-on-surface-variant"
                 }`}
               >
-                Averías e IA ({vehicleBreakdowns.length})
+                Averías ({vehicleBreakdowns.length + breakdownExpenses.length})
               </button>
             </div>
             <button
@@ -366,13 +379,26 @@ export default function AveriasPage() {
                       <div className="px-4 pb-4 flex items-center justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() =>
-                            upsertDamage({ ...dmg, repaired: !dmg.repaired })
-                          }
+                          onClick={() => {
+                            if (dmg.repaired) {
+                              upsertDamage({ ...dmg, repaired: false });
+                              return;
+                            }
+                            const c = window.prompt(
+                              "Coste de reparación en euros (0 si no hubo gasto):",
+                              String(dmg.repairCost || 0)
+                            );
+                            if (c === null) return;
+                            upsertDamage({
+                              ...dmg,
+                              repaired: true,
+                              repairCost: Number(c) || 0,
+                            });
+                          }}
                           className="px-3.5 py-1.5 rounded-full bg-surface-container text-xs font-semibold text-on-surface"
                         >
                           {dmg.repaired
-                            ? "Reabrir daño"
+                            ? `Reparado${dmg.repairCost ? ` (${formatEur(dmg.repairCost)})` : ""}`
                             : "Marcar reparado"}
                         </button>
                         <button
@@ -386,34 +412,54 @@ export default function AveriasPage() {
                     </article>
                   ))
                 )}
+
+                {damageExpenses.map((exp) => (
+                  <article
+                    key={exp.id}
+                    className="card-organic p-4 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-warning/15 text-warning text-[11px] font-semibold">
+                        Gasto de daño
+                      </span>
+                      <h3 className="font-headline text-base font-bold text-on-surface mt-1">
+                        {exp.title}
+                      </h3>
+                      <p className="text-xs font-mono text-on-surface-variant">
+                        {formatShortDate(exp.date)}
+                        {exp.provider ? ` · ${exp.provider}` : ""}
+                      </p>
+                    </div>
+                    <span className="font-mono text-base font-bold text-on-surface tabular-nums">
+                      {formatEur(exp.amount)}
+                    </span>
+                  </article>
+                ))}
               </div>
             </div>
           </section>
           )}
 
-          {/* SECCIÓN 2: AVERÍAS Y TROUBLESHOOTING IA */}
+          {/* SECCIÓN 2: HISTÓRICO DE AVERÍAS Y GASTOS */}
           {activeSection === "averias" && (
-          <section id="troubleshooting" className="flex flex-col gap-4">
+          <section className="flex flex-col gap-4">
             <div className="pro-surface-premium rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="pro-pill-glass inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold mb-1.5">
-                  <Sparkles className="w-3 h-3 text-[#38BDF8]" /> Troubleshooting IA
-                </span>
-                <h2 className="font-display text-xl font-bold text-white">
-                  Histórico de averías y diagnóstico guiado
+                <h2 className="font-display text-lg font-bold text-white">
+                  Histórico de averías y facturas asociadas
                 </h2>
-                <p className="text-xs text-white/75 mt-1">
-                  Registra fallos mecánicos y guíate con Gemini para localizar la
-                  causa paso a paso.
+                <p className="text-xs text-white/75 mt-0.5">
+                  Si tienes un fallo ahora y quieres diagnosticar la causa paso a paso, abre el asistente guiado en IA.
                 </p>
               </div>
+              <Link
+                href="/guia-ia?mode=diagnostico"
+                className="pro-btn-premium inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Diagnóstico guiado IA</span>
+              </Link>
             </div>
-
-            {diagError && (
-              <p className="text-xs font-semibold text-error bg-error-container px-4 py-2 rounded-full">
-                {diagError}
-              </p>
-            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {showAddForm && (
@@ -673,23 +719,13 @@ export default function AveriasPage() {
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        disabled={diagnosingId === br.id}
-                        onClick={() => runAiTroubleshooting(br)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-on-secondary text-xs font-semibold"
+                      <Link
+                        href="/guia-ia?mode=diagnostico"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary/15 text-secondary text-xs font-semibold"
                       >
-                        {diagnosingId === br.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="w-3.5 h-3.5" />
-                        )}
-                        <span>
-                          {br.aiDiagnosis
-                            ? "Actualizar diagnóstico IA"
-                            : "Diagnosticar avería con IA"}
-                        </span>
-                      </button>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Diagnosticar en IA</span>
+                      </Link>
 
                       {br.status === "abierta" && (
                         <>
@@ -785,6 +821,29 @@ export default function AveriasPage() {
                         </p>
                       </div>
                     )}
+                  </article>
+                ))}
+
+                {breakdownExpenses.map((exp) => (
+                  <article
+                    key={exp.id}
+                    className="card-organic p-5 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-primary/15 text-primary text-[11px] font-semibold">
+                        Gasto de avería
+                      </span>
+                      <h3 className="font-headline text-base font-bold text-on-surface mt-1">
+                        {exp.title}
+                      </h3>
+                      <p className="font-mono text-xs text-on-surface-variant">
+                        {formatShortDate(exp.date)}
+                        {exp.provider ? ` · ${exp.provider}` : ""}
+                      </p>
+                    </div>
+                    <span className="font-mono text-base font-bold text-on-surface tabular-nums">
+                      {formatEur(exp.amount)}
+                    </span>
                   </article>
                 ))}
               </div>
