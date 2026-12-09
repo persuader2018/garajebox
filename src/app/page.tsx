@@ -380,7 +380,7 @@ export default function HomePage() {
               >
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-on-surface truncate">
-                    Daños y desperfectos
+                    Daños y averías
                   </p>
                   <p className="font-mono text-xs font-semibold text-warning mt-0.5">
                     {formatEur(metrics.totalDamagesAndBreakdownsCost, 0)}

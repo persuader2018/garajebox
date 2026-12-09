@@ -122,7 +122,7 @@ export default function AveriasPage() {
   );
 
   return (
-    <AppShell title="Daños y desperfectos">
+    <AppShell title="Daños y averías">
       {!activeVehicle || !metrics ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
