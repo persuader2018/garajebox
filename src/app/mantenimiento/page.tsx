@@ -17,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { LegalFooter } from "@/components/LegalFooter";
 import { MaintenanceModal } from "@/components/maintenance/MaintenanceModal";
 import { MaintenancePlanModal } from "@/components/maintenance/MaintenancePlanModal";
 import { useGarage } from "@/lib/store";
@@ -100,7 +99,7 @@ function MantenimientoContent() {
   };
 
   return (
-    <AppShell title="Mantenimiento programado e historial">
+    <AppShell title="Taller">
       {!activeVehicle ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
@@ -459,8 +458,6 @@ function MantenimientoContent() {
         </>
       )}
 
-      <LegalFooter />
-
       {modal.open && activeVehicle && (
         <MaintenanceModal
           vehicle={activeVehicle}
@@ -478,7 +475,6 @@ function MantenimientoContent() {
       {planOpen && activeVehicle && (
         <MaintenancePlanModal
           vehicle={activeVehicle}
-          proActive={state.pro.active}
           onApply={(plannedTasks, mode) => {
             applyMaintenancePlan(activeVehicle.id, plannedTasks, mode);
             setPlanOpen(false);
@@ -579,7 +575,7 @@ export default function MantenimientoPage() {
   return (
     <Suspense
       fallback={
-        <AppShell title="Mantenimiento">
+        <AppShell title="Taller">
           <div className="h-72 rounded-[24px] bg-surface-container animate-pulse" />
         </AppShell>
       }

@@ -4,21 +4,11 @@ import { checkRateLimit, extractClientIp } from "@/lib/gemini";
 
 export function guardProAiRequest(
   req: NextRequest,
-  proActive?: boolean
+  _proActive?: boolean
 ): NextResponse | null {
-  if (!proActive) {
-    return NextResponse.json(
-      {
-        error:
-          "Esta función pertenece a GarajeBox PRO (3 meses gratis, luego 2,99 €/mes).",
-        requiresPro: true,
-      },
-      { status: 403 }
-    );
-  }
-
+  void _proActive;
   const ip = extractClientIp(req);
-  const rl = checkRateLimit(`ai:${ip}`, 35, 15 * 60 * 1000);
+  const rl = checkRateLimit(`ai:${ip}`, 50, 15 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       {

@@ -1,24 +1,26 @@
 "use client";
 
 import React, { Suspense, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronRight,
   ExternalLink,
+  FileBadge2,
   Hammer,
   Loader2,
   Play,
+  ScanLine,
+  Shield,
   ShoppingBag,
   Sparkles,
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { LegalFooter } from "@/components/LegalFooter";
-import { ProPaywallCard } from "@/components/pro/ProPaywallCard";
 import { MaintenanceModal } from "@/components/maintenance/MaintenanceModal";
 import { useGarage } from "@/lib/store";
-import { formatNumberEs } from "@/lib/calculations";
 
 interface DiyGuideData {
   difficulty: string;
@@ -190,39 +192,160 @@ function GuiaIaContent() {
   };
 
   return (
-    <AppShell
-      title={
-        activeVehicle
-          ? `Guía IA DIY · ${activeVehicle.brand} ${activeVehicle.model} · ${formatNumberEs(
-              activeVehicle.currentKm
-            )} km`
-          : "Guía IA DIY"
-      }
-    >
+    <AppShell title="IA">
       {!activeVehicle ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
-            Añade primero un vehículo en el Garaje.
+            Añade primero un vehículo en el Garaje para usar las herramientas con IA.
           </p>
         </div>
-      ) : !state.pro.active ? (
-        <ProPaywallCard
-          featureTitle="Guía DIY con Gemini, piezas en Autodoc/Amazon y vídeos YouTube"
-          featureDescription={`Aprende exactamente cómo hacer "${taskTitle}" en tu ${activeVehicle.brand} ${activeVehicle.model}, qué herramientas necesitas, enlaces directos a recambios y videotutoriales.`}
-        />
       ) : (
         <div className="flex flex-col gap-6">
+          {/* === CENTRO IA UNIFICADO === */}
+          <section className="flex flex-col gap-3 animate-reveal">
+            <div>
+              <h1 className="font-display text-2xl font-bold text-on-surface">
+                Centro IA de {activeVehicle.brand} {activeVehicle.model}
+              </h1>
+              <p className="text-xs text-on-surface-variant mt-0.5">
+                Todas las herramientas inteligentes incluidas en tu cuenta, en un solo lugar.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <Link
+                href="/mantenimiento?plan=1"
+                className="card-organic card-interactive p-4 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <Wrench className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-on-surface truncate">
+                      Plan de mantenimiento IA
+                    </p>
+                    <p className="text-xs text-on-surface-variant truncate">
+                      Según marca, motor y km
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" />
+              </Link>
+
+              <Link
+                href="/pasaporte"
+                className="card-organic card-interactive p-4 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                    <FileBadge2 className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-on-surface truncate">
+                      Pasaporte QR y Tasación
+                    </p>
+                    <p className="text-xs text-on-surface-variant truncate">
+                      Informe de venta y valor
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" />
+              </Link>
+
+              <Link
+                href="/gastos?tab=seguros"
+                className="card-organic card-interactive p-4 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-on-surface truncate">
+                      Analizar póliza de seguro
+                    </p>
+                    <p className="text-xs text-on-surface-variant truncate">
+                      Coberturas, franquicia y grúa
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" />
+              </Link>
+
+              <Link
+                href="/averias?tab=averias"
+                className="card-organic card-interactive p-4 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-warning/15 text-warning flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-on-surface truncate">
+                      Diagnóstico de averías
+                    </p>
+                    <p className="text-xs text-on-surface-variant truncate">
+                      Posibles causas y pasos DIY
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" />
+              </Link>
+
+              <Link
+                href="/gastos?tab=gastos"
+                className="card-organic card-interactive p-4 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <ScanLine className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-on-surface truncate">
+                      Escanear tickets y facturas
+                    </p>
+                    <p className="text-xs text-on-surface-variant truncate">
+                      Lectura automática por foto
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-on-surface-variant shrink-0" />
+              </Link>
+
+              <a
+                href="#guia-diy"
+                className="pro-surface-premium p-4 rounded-[24px] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl pro-pill-glass flex items-center justify-center shrink-0">
+                    <Hammer className="w-5 h-5 text-[#38BDF8]" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">
+                      Guía DIY paso a paso
+                    </p>
+                    <p className="text-xs text-white/75 truncate">
+                      Recambios, par y YouTube
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-white/75 shrink-0" />
+              </a>
+            </div>
+          </section>
+
           {/* Selector de tarea con Gemini */}
-          <section className="card-organic p-5 flex flex-col gap-3 animate-reveal">
+          <section id="guia-diy" className="card-organic p-5 flex flex-col gap-3 animate-reveal">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="px-3 py-1 rounded-full bg-secondary text-on-secondary text-xs font-bold inline-flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5" /> GarajeBox PRO · Gemini
+                  <Sparkles className="w-3.5 h-3.5" /> Guía DIY con IA
                 </span>
                 <span className="text-xs text-on-surface-variant">
                   {guide
                     ? `Guía personalizada para ${activeVehicle.brand} ${activeVehicle.model}`
-                    : "Ejemplo interactivo — pide tu guía exacta abajo"}
+                    : "Elige una tarea o escribe la tuya para generar la guía"}
                 </span>
               </div>
               {pendingTasks.length > 0 && (
@@ -512,8 +635,6 @@ function GuiaIaContent() {
         </div>
       )}
 
-      <LegalFooter />
-
       {saveModalOpen && activeVehicle && (
         <MaintenanceModal
           vehicle={activeVehicle}
@@ -544,7 +665,7 @@ export default function GuiaIaPage() {
   return (
     <Suspense
       fallback={
-        <AppShell title="Guía IA DIY">
+        <AppShell title="IA">
           <div className="h-48 rounded-[24px] bg-surface-container animate-pulse" />
         </AppShell>
       }

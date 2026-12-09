@@ -1,26 +1,21 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   Bell,
   BellRing,
   CalendarPlus,
-  CheckCircle2,
   Cloud,
   Download,
   LogOut,
   Moon,
   RefreshCw,
-  RotateCcw,
-  Sparkles,
   Sun,
   Upload,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { LegalFooter } from "@/components/LegalFooter";
-import { ProPaywallCard } from "@/components/pro/ProPaywallCard";
 import { useGarage } from "@/lib/store";
 import { buildAllGarageAlerts, formatShortDate } from "@/lib/calculations";
 import {
@@ -31,7 +26,6 @@ import {
 } from "@/lib/calendar";
 
 function CuentaContent() {
-  const searchParams = useSearchParams();
   const {
     state,
     hydrated,
@@ -42,10 +36,8 @@ function CuentaContent() {
     setTheme,
     setNotificationsEnabled,
     setNotificationSettings,
-    setProState,
     exportBackupJson,
     importBackupJson,
-    loadDemoData,
     clearAllToEmpty,
     syncNowWithCloud,
     signOutCloud,
@@ -69,44 +61,6 @@ function CuentaContent() {
 
   const [nameInput, setNameInput] = useState<string | null>(null);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
-  const [checkoutBanner, setCheckoutBanner] = useState<string | null>(() =>
-    searchParams.get("checkout") === "cancel"
-      ? "Has cancelado el proceso de alta PRO."
-      : null
-  );
-
-  // Verificar regreso desde Stripe Checkout / Simulador
-  useEffect(() => {
-    const checkout = searchParams.get("checkout");
-    const sessionId = searchParams.get("session_id");
-    const simEmail = searchParams.get("email") || "";
-    if (checkout === "success" && sessionId) {
-      fetch(
-        `/api/stripe/verify-session?session_id=${encodeURIComponent(
-          sessionId
-        )}&email=${encodeURIComponent(simEmail)}`
-      )
-        .then((r) => r.json())
-        .then((json) => {
-          if (json.active) {
-            setProState({
-              active: true,
-              status: json.status || "trialing",
-              email: json.email,
-              customerId: json.customerId,
-              subscriptionId: json.subscriptionId,
-              trialEnd: json.trialEnd,
-              currentPeriodEnd: json.currentPeriodEnd,
-              mode: json.mode,
-            });
-            setCheckoutBanner(
-              "¡GarajeBox PRO activado! Disfruta de tus 3 meses gratis con todas las funciones IA."
-            );
-          }
-        })
-        .catch(() => {});
-    }
-  }, [searchParams, setProState]);
 
   const handleDownloadBackup = () => {
     const json = exportBackupJson();
@@ -135,31 +89,8 @@ function CuentaContent() {
     e.target.value = "";
   };
 
-  const handleOpenStripePortal = async () => {
-    const res = await fetch("/api/stripe/portal", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        customerId: state.pro.customerId,
-        email: state.pro.email || authUser?.email,
-      }),
-    });
-    const json = await res.json();
-    if (json.url) {
-      window.location.href = json.url;
-    } else {
-      setBackupMessage(json.error || "Portal no disponible en modo simulado.");
-    }
-  };
-
   return (
-    <AppShell title="Cuenta, Copias de Seguridad y GarajeBox PRO">
-      {checkoutBanner && (
-        <div className="rounded-full bg-success text-on-success px-5 py-3 text-sm font-semibold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{checkoutBanner}</span>
-        </div>
-      )}
+    <AppShell title="Cuenta">
 
       {/* PERFIL Y SINCRONIZACIÓN SUPABASE */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -225,13 +156,14 @@ function CuentaContent() {
                       cloudStatus === "syncing" ? "animate-spin" : ""
                     }`}
                   />
-                  <span>Sincronizar ahora con Supabase</span>
+                  <span>Forzar sincronización</span>
                 </button>
-                {cloudMessage && (
-                  <span className="text-xs text-on-surface-variant">
-                    {cloudMessage}
-                  </span>
-                )}
+                <span className="text-xs text-on-surface-variant">
+                  {cloudMessage || "Sincronización automática activa"}
+                  {state.lastCloudSyncAt
+                    ? ` · ${formatShortDate(state.lastCloudSyncAt)}`
+                    : ""}
+                </span>
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -317,18 +249,6 @@ function CuentaContent() {
                 className="hidden"
               />
             </label>
-
-            <button
-              type="button"
-              onClick={() => {
-                loadDemoData();
-                setBackupMessage("Demo interactiva cargada.");
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Ver demo</span>
-            </button>
 
             <button
               type="button"
@@ -556,65 +476,10 @@ function CuentaContent() {
         </div>
       </article>
 
-      {/* SUSCRIPCIÓN GARAJEBOX PRO */}
-      <div id="pro">
-        {state.pro.active ? (
-          <section className="pro-surface-premium rounded-[28px] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-11 h-11 rounded-2xl pro-pill-glass flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-[#38BDF8]" />
-              </div>
-              <div>
-                <span className="px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-xs font-bold">
-                  {state.pro.status === "trialing"
-                    ? "Prueba gratuita 3 meses activa"
-                    : "Suscripción PRO activa"}
-                </span>
-                <h2 className="font-display text-2xl font-bold text-white mt-2">
-                  GarajeBox PRO desbloqueado
-                </h2>
-                <p className="text-xs text-white/75 mt-1">
-                  Acceso completo a Guía DIY IA, análisis de pólizas,
-                  troubleshooting, escáner de tickets, pasaporte QR y tasación.
-                  {state.pro.trialEnd
-                    ? ` Fin del periodo de prueba: ${formatShortDate(
-                        state.pro.trialEnd
-                      )}.`
-                    : ""}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2 shrink-0">
-              {state.pro.mode === "stripe" && (
-                <button
-                  type="button"
-                  onClick={handleOpenStripePortal}
-                  className="pro-pill-glass px-4 py-2 rounded-full text-xs font-semibold"
-                >
-                  Gestionar en Stripe
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() =>
-                  setProState({ active: false, status: "canceled" })
-                }
-                className="px-4 py-2 rounded-full bg-red-500/20 border border-red-400/30 text-red-200 text-xs font-semibold"
-              >
-                Desactivar prueba PRO
-              </button>
-            </div>
-          </section>
-        ) : (
-          <ProPaywallCard
-            featureTitle="Activa GarajeBox PRO — 3 meses gratis, luego 2,99 €/mes"
-            featureDescription="Desbloquea todas las herramientas con Inteligencia Artificial de Gemini. Pruébalo 90 días gratis con Stripe en modo prueba."
-          />
-        )}
+      {/* INFORMACIÓN LEGAL SIEMPRE ALINEADA AL FINAL DE CUENTA */}
+      <div className="card-organic p-5">
+        <LegalFooter />
       </div>
-
-      <LegalFooter />
     </AppShell>
   );
 }
@@ -623,7 +488,7 @@ export default function CuentaPage() {
   return (
     <Suspense
       fallback={
-        <AppShell title="Cuenta y PRO">
+        <AppShell title="Cuenta">
           <div className="h-48 rounded-[24px] bg-surface-container animate-pulse" />
         </AppShell>
       }

@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import {
   Check,
-  Crown,
   Loader2,
   Plus,
   RefreshCw,
@@ -26,7 +24,6 @@ import type { MaintenanceTask, Vehicle } from "@/types/garage";
 
 interface MaintenancePlanModalProps {
   vehicle: Vehicle;
-  proActive: boolean;
   onApply: (
     tasks: MaintenanceTask[],
     mode: "replace_pending" | "append"
@@ -36,7 +33,6 @@ interface MaintenancePlanModalProps {
 
 export function MaintenancePlanModal({
   vehicle,
-  proActive,
   onApply,
   onClose,
 }: MaintenancePlanModalProps) {
@@ -74,7 +70,7 @@ export function MaintenancePlanModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          proActive,
+          proActive: true,
           vehicle: {
             type: vehicle.type,
             brand: vehicle.brand,
@@ -241,12 +237,12 @@ export function MaintenancePlanModal({
               el último a los 180.000 km y te avisamos para los 200.000 km).
             </p>
 
-            {/* Tarjeta PRO IA */}
+            {/* Tarjeta IA oficial */}
             <div className="pro-surface-premium rounded-[24px] p-5 flex flex-col gap-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="pro-pill-glass inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold">
-                  <Crown className="w-3.5 h-3.5 text-[#FBBF24]" />
-                  <span>GarajeBox PRO · Recomendado</span>
+                  <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <span>Plan con IA · Recomendado</span>
                 </span>
                 <span className="text-[11px] text-white/65">
                   Basado en marca, modelo y motor
@@ -264,50 +260,35 @@ export function MaintenancePlanModal({
                 </p>
               </div>
 
-              {proActive ? (
-                <button
-                  type="button"
-                  onClick={handleGenerateAiPlan}
-                  disabled={loadingAi}
-                  className="pro-btn-premium inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-xs w-fit disabled:opacity-60"
-                >
-                  {loadingAi ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Consultando plan del fabricante...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4" />
-                      <span>Generar plan con IA ahora</span>
-                    </>
-                  )}
-                </button>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Link
-                    href="/cuenta#pro"
-                    className="pro-btn-premium inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs"
-                  >
-                    <Crown className="w-4 h-4" />
-                    <span>Probar PRO 3 meses gratis</span>
-                  </Link>
-                  <span className="text-[11px] text-white/65">
-                    Luego 2,99 €/mes · Cancela cuando quieras
-                  </span>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={handleGenerateAiPlan}
+                disabled={loadingAi}
+                className="pro-btn-premium inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-xs w-fit disabled:opacity-60"
+              >
+                {loadingAi ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Consultando plan del fabricante...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Generar plan con IA ahora</span>
+                  </>
+                )}
+              </button>
             </div>
 
-            {/* Opción gratuita */}
+            {/* Opción plantilla estándar */}
             <div className="rounded-[24px] bg-surface-container-low border border-outline-variant p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="font-headline text-base font-bold text-on-surface">
-                  Plan estándar gratuito ({vehicle.type} · {vehicle.fuelType})
+                  Plan estándar editable ({vehicle.type} · {vehicle.fuelType})
                 </h3>
                 <p className="text-xs text-on-surface-variant mt-0.5">
-                  Plantilla editable lista para usar sin necesidad de PRO,
-                  calculada con tus kilómetros actuales.
+                  Plantilla rápida por tipo de motor calculada automáticamente
+                  con tus kilómetros actuales.
                 </p>
               </div>
               <button
@@ -316,7 +297,7 @@ export function MaintenancePlanModal({
                 className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high shrink-0"
               >
                 <Wrench className="w-4 h-4" />
-                <span>Usar plantilla gratuita</span>
+                <span>Usar plantilla estándar</span>
               </button>
             </div>
           </div>

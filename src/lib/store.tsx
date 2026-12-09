@@ -6,11 +6,11 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
-  DEMO_GARAGE_STATE,
   EMPTY_GARAGE_STATE,
 } from "@/data/seed";
 import { addMonthsIso } from "@/lib/calculations";
@@ -31,7 +31,11 @@ import type {
   Vehicle,
 } from "@/types/garage";
 
-const STORAGE_KEY = "garajebox_state_v2";
+const LEGACY_STORAGE_KEY = "garajebox_state_v2";
+
+function userStorageKey(userId: string): string {
+  return `garajebox_state_v3_${userId}`;
+}
 
 interface AuthUserSummary {
   id: string;
@@ -41,6 +45,7 @@ interface AuthUserSummary {
 interface GarageContextValue {
   state: GarageState;
   hydrated: boolean;
+  authLoading: boolean;
   activeVehicle: Vehicle | null;
   authUser: AuthUserSummary | null;
   cloudStatus: "idle" | "syncing" | "synced" | "error";
@@ -89,13 +94,11 @@ interface GarageContextValue {
   // Averías
   upsertBreakdown: (breakdown: BreakdownRecord) => void;
   deleteBreakdown: (id: string) => void;
-  // PRO & Copias
+  // Copias y nube
   setProState: (pro: ProSubscriptionState) => void;
   exportBackupJson: () => string;
   importBackupJson: (raw: string) => { ok: boolean; error?: string };
-  loadDemoData: () => void;
   clearAllToEmpty: () => void;
-  resetDemoData: () => void;
   syncNowWithCloud: () => Promise<void>;
   signOutCloud: () => Promise<void>;
 }
@@ -114,8 +117,8 @@ function sanitizeLoadedState(parsed: Partial<GarageState>): GarageState {
     parsed.notificationSettings?.enabled ?? Boolean(parsed.notificationsEnabled);
 
   return {
-    version: 2,
-    isDemoMode: Boolean(parsed.isDemoMode),
+    version: 3,
+    isDemoMode: false,
     userName: parsed.userName || "Mi Garaje",
     theme: parsed.theme === "dark" ? "dark" : "light",
     notificationsEnabled: enabled,
@@ -134,11 +137,10 @@ function sanitizeLoadedState(parsed: Partial<GarageState>): GarageState {
     expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
     damages: Array.isArray(parsed.damages) ? parsed.damages : [],
     breakdowns: Array.isArray(parsed.breakdowns) ? parsed.breakdowns : [],
-    pro: parsed.pro?.active
-      ? parsed.pro
-      : { active: false, status: parsed.pro?.status || "inactive" },
+    pro: { active: true, status: "active" },
     lastBackupAt: parsed.lastBackupAt,
     lastCloudSyncAt: parsed.lastCloudSyncAt,
+    lastModifiedAt: parsed.lastModifiedAt,
   };
 }
 
@@ -152,31 +154,49 @@ function upsertById<T extends { id: string }>(list: T[], item: T): T[] {
   return [item, ...list];
 }
 
+function readCachedUserState(userId: string): GarageState | null {
+  try {
+    const scopedRaw = window.localStorage.getItem(userStorageKey(userId));
+    if (scopedRaw) {
+      return sanitizeLoadedState(JSON.parse(scopedRaw) as Partial<GarageState>);
+    }
+    // Migración única de caché v2 si el usuario tenía vehículos reales sin demo
+    const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacyRaw) {
+      const legacyParsed = JSON.parse(legacyRaw) as Partial<GarageState>;
+      if (
+        !legacyParsed.isDemoMode &&
+        Array.isArray(legacyParsed.vehicles) &&
+        legacyParsed.vehicles.length > 0
+      ) {
+        return sanitizeLoadedState(legacyParsed);
+      }
+    }
+  } catch {
+    // Ignorar storage corrupto
+  }
+  return null;
+}
+
 export function GarageProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GarageState>(EMPTY_GARAGE_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const [cloudStatus, setCloudStatus] = useState<
     "idle" | "syncing" | "synced" | "error"
   >("idle");
   const [cloudMessage, setCloudMessage] = useState<string | null>(null);
 
-  // Hidratación inicial desde localStorage sin disparar cascadas síncronas
+  const cloudReadyUserRef = useRef<string | null>(null);
+  const lastSyncedModifiedAtRef = useRef<string>("");
+  const lastPullTsRef = useRef<number>(0);
+
+  // Marca hydrated en el cliente
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
-      if (!active) return;
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<GarageState>;
-          setState(sanitizeLoadedState(parsed));
-        }
-      } catch {
-        // Mantiene datos semilla si el storage estuviese corrupto
-      } finally {
-        setHydrated(true);
-      }
+      if (active) setHydrated(true);
     });
     return () => {
       active = false;
@@ -194,42 +214,60 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state.theme, hydrated]);
 
-  // Persistir cambios en localStorage
+  // Guardar copia en caché local asociada a la cuenta conectada
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !authUser) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(
+        userStorageKey(authUser.id),
+        JSON.stringify(state)
+      );
     } catch {
-      // Cuota de storage llena: evitamos romper la UI
+      // Cuota de storage llena
     }
-  }, [state, hydrated]);
+  }, [state, hydrated, authUser]);
 
-  // Escuchar sesión de Supabase si está configurada
+  // Escuchar sesión de Supabase
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
+    if (!supabase) {
+      queueMicrotask(() => setAuthLoading(false));
+      return;
+    }
 
     let mounted = true;
-    supabase.auth.getUser().then(({ data }) => {
-      if (!mounted) return;
-      if (data.user) {
-        setAuthUser({
-          id: data.user.id,
-          email: data.user.email || "",
-        });
-      }
-    });
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (!mounted) return;
+        if (data.user) {
+          setAuthUser({
+            id: data.user.id,
+            email: data.user.email || "",
+          });
+        }
+        setAuthLoading(false);
+      })
+      .catch(() => {
+        if (mounted) setAuthLoading(false);
+      });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
       if (session?.user) {
         setAuthUser({
           id: session.user.id,
           email: session.user.email || "",
         });
       } else {
+        cloudReadyUserRef.current = null;
+        lastSyncedModifiedAtRef.current = "";
         setAuthUser(null);
+        setState(EMPTY_GARAGE_STATE);
         setCloudStatus("idle");
+        setCloudMessage(null);
       }
+      setAuthLoading(false);
     });
 
     return () => {
@@ -238,85 +276,220 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Descargar estado inicial de la nube al autenticarse
+  // Sincronización inicial al iniciar sesión (descarga desde Supabase o sube datos previos)
   useEffect(() => {
     if (!authUser || !hydrated) return;
     let cancelled = false;
+    cloudReadyUserRef.current = null;
+
     (async () => {
-      await Promise.resolve();
-      if (cancelled) return;
+      const localCached = readCachedUserState(authUser.id);
+      if (localCached && !cancelled) {
+        lastSyncedModifiedAtRef.current = localCached.lastModifiedAt || "";
+        setState(localCached);
+      }
+
       setCloudStatus("syncing");
+      setCloudMessage("Sincronizando con tu cuenta...");
       const res = await pullGarageFromCloud(authUser.id);
       if (cancelled) return;
+
       if (res.error) {
+        cloudReadyUserRef.current = authUser.id;
         setCloudStatus("error");
         setCloudMessage(res.error);
         return;
       }
-      if (res.data && Array.isArray(res.data.vehicles) && res.data.vehicles.length > 0) {
-        setState((prev) => ({
-          ...sanitizeLoadedState(res.data!),
-          pro: prev.pro.active ? prev.pro : sanitizeLoadedState(res.data!).pro,
-          lastCloudSyncAt: res.updatedAt || new Date().toISOString(),
-        }));
+
+      const remoteData = res.data ? sanitizeLoadedState(res.data) : null;
+      const remoteUpdated =
+        res.updatedAt || remoteData?.lastModifiedAt || "";
+      const localUpdated = localCached?.lastModifiedAt || "";
+
+      const shouldUseRemote =
+        remoteData &&
+        (!localCached ||
+          !localUpdated ||
+          remoteUpdated >= localUpdated ||
+          (localCached.vehicles.length === 0 && remoteData.vehicles.length > 0));
+
+      if (shouldUseRemote && remoteData) {
+        const stamped = remoteUpdated || new Date().toISOString();
+        lastSyncedModifiedAtRef.current = stamped;
+        setState({
+          ...remoteData,
+          lastCloudSyncAt: stamped,
+          lastModifiedAt: stamped,
+        });
+      } else if (localCached && localCached.vehicles.length > 0) {
+        const pushed = await pushGarageToCloud(authUser.id, localCached);
+        if (!cancelled && pushed.ok && pushed.updatedAt) {
+          lastSyncedModifiedAtRef.current = pushed.updatedAt;
+        }
       }
-      setCloudStatus("synced");
-      setCloudMessage("Sincronizado con Supabase");
+
+      if (!cancelled) {
+        cloudReadyUserRef.current = authUser.id;
+        lastPullTsRef.current = Date.now();
+        setCloudStatus("synced");
+        setCloudMessage("Guardado online");
+      }
     })();
+
     return () => {
       cancelled = true;
     };
   }, [authUser, hydrated]);
 
+  // Auto-guardado automático en Supabase cada vez que hay un cambio real del usuario
+  useEffect(() => {
+    if (!hydrated || !authUser) return;
+    if (cloudReadyUserRef.current !== authUser.id) return;
+    if (!state.lastModifiedAt) return;
+    if (state.lastModifiedAt === lastSyncedModifiedAtRef.current) return;
+
+    const targetModified = state.lastModifiedAt;
+    const timer = window.setTimeout(async () => {
+      setCloudStatus("syncing");
+      setCloudMessage("Guardando cambios...");
+      const res = await pushGarageToCloud(authUser.id, state);
+      if (!res.ok) {
+        setCloudStatus("error");
+        setCloudMessage(res.error || "Error al guardar online");
+        return;
+      }
+      lastSyncedModifiedAtRef.current = targetModified;
+      setCloudStatus("synced");
+      setCloudMessage("Guardado online");
+      setState((prev) =>
+        prev.lastModifiedAt === targetModified
+          ? { ...prev, lastCloudSyncAt: res.updatedAt || new Date().toISOString() }
+          : prev
+      );
+    }, 550);
+
+    return () => window.clearTimeout(timer);
+  }, [state, hydrated, authUser]);
+
+  // Al volver a la app (entre móvil y navegador), descargar si la nube tiene datos más recientes
+  useEffect(() => {
+    if (!authUser || !hydrated) return;
+
+    const refreshFromCloudIfNewer = async () => {
+      if (document.visibilityState === "hidden") return;
+      if (cloudReadyUserRef.current !== authUser.id) return;
+      const nowMs = Date.now();
+      if (nowMs - lastPullTsRef.current < 4000) return;
+      lastPullTsRef.current = nowMs;
+
+      const res = await pullGarageFromCloud(authUser.id);
+      if (res.error || !res.data) return;
+
+      const remoteUpdated = res.updatedAt || res.data.lastModifiedAt || "";
+      const currentLocalModified = lastSyncedModifiedAtRef.current;
+      if (remoteUpdated && remoteUpdated > currentLocalModified) {
+        const sanitized = sanitizeLoadedState(res.data);
+        lastSyncedModifiedAtRef.current = remoteUpdated;
+        setState({
+          ...sanitized,
+          lastCloudSyncAt: remoteUpdated,
+          lastModifiedAt: remoteUpdated,
+        });
+        setCloudStatus("synced");
+        setCloudMessage("Actualizado desde otro dispositivo");
+      }
+    };
+
+    window.addEventListener("focus", refreshFromCloudIfNewer);
+    document.addEventListener("visibilitychange", refreshFromCloudIfNewer);
+    return () => {
+      window.removeEventListener("focus", refreshFromCloudIfNewer);
+      document.removeEventListener("visibilitychange", refreshFromCloudIfNewer);
+    };
+  }, [authUser, hydrated]);
+
+  // Helper central que marca lastModifiedAt automáticamente en toda edición
+  const mutateState = useCallback((updater: (prev: GarageState) => GarageState) => {
+    const stamp = new Date().toISOString();
+    setState((prev) => ({
+      ...updater(prev),
+      isDemoMode: false,
+      lastModifiedAt: stamp,
+    }));
+  }, []);
+
   const syncNowWithCloud = useCallback(async () => {
     if (!authUser) {
-      setCloudMessage("Inicia sesión para sincronizar con Supabase.");
+      setCloudMessage("Inicia sesión para guardar online.");
       return;
     }
     setCloudStatus("syncing");
-    const res = await pushGarageToCloud(authUser.id, state);
+    setCloudMessage("Sincronizando...");
+    const stamp = state.lastModifiedAt || new Date().toISOString();
+    const res = await pushGarageToCloud(authUser.id, {
+      ...state,
+      lastModifiedAt: stamp,
+    });
     if (!res.ok) {
       setCloudStatus("error");
       setCloudMessage(res.error || "Error al sincronizar");
       return;
     }
-    setState((prev) => ({ ...prev, lastCloudSyncAt: res.updatedAt }));
+    lastSyncedModifiedAtRef.current = stamp;
+    setState((prev) => ({
+      ...prev,
+      lastModifiedAt: stamp,
+      lastCloudSyncAt: res.updatedAt || new Date().toISOString(),
+    }));
     setCloudStatus("synced");
-    setCloudMessage("Copia sincronizada en Supabase");
+    setCloudMessage("Todo sincronizado en la nube");
   }, [authUser, state]);
 
   const signOutCloud = useCallback(async () => {
+    cloudReadyUserRef.current = null;
+    lastSyncedModifiedAtRef.current = "";
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
       await supabase.auth.signOut();
     }
     setAuthUser(null);
+    setState(EMPTY_GARAGE_STATE);
     setCloudStatus("idle");
+    setCloudMessage(null);
   }, []);
 
-  const setActiveVehicleId = useCallback((id: string) => {
-    setState((prev) => ({ ...prev, activeVehicleId: id }));
-  }, []);
+  const setActiveVehicleId = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({ ...prev, activeVehicleId: id }));
+    },
+    [mutateState]
+  );
 
-  const setTheme = useCallback((theme: "light" | "dark") => {
-    setState((prev) => ({ ...prev, theme }));
-  }, []);
+  const setTheme = useCallback(
+    (theme: "light" | "dark") => {
+      mutateState((prev) => ({ ...prev, theme }));
+    },
+    [mutateState]
+  );
 
-  const setNotificationsEnabled = useCallback((notificationsEnabled: boolean) => {
-    setState((prev) => ({
-      ...prev,
-      notificationsEnabled,
-      notificationSettings: {
-        ...DEFAULT_NOTIFICATION_SETTINGS,
-        ...(prev.notificationSettings || {}),
-        enabled: notificationsEnabled,
-      },
-    }));
-  }, []);
+  const setNotificationsEnabled = useCallback(
+    (notificationsEnabled: boolean) => {
+      mutateState((prev) => ({
+        ...prev,
+        notificationsEnabled,
+        notificationSettings: {
+          ...DEFAULT_NOTIFICATION_SETTINGS,
+          ...(prev.notificationSettings || {}),
+          enabled: notificationsEnabled,
+        },
+      }));
+    },
+    [mutateState]
+  );
 
   const setNotificationSettings = useCallback(
     (patch: Partial<NotificationSettings>) => {
-      setState((prev) => {
+      mutateState((prev) => {
         const merged: NotificationSettings = {
           ...DEFAULT_NOTIFICATION_SETTINGS,
           ...(prev.notificationSettings || {}),
@@ -329,79 +502,107 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
-    []
+    [mutateState]
   );
 
-  const setUserName = useCallback((userName: string) => {
-    setState((prev) => ({ ...prev, userName }));
-  }, []);
+  const setUserName = useCallback(
+    (userName: string) => {
+      mutateState((prev) => ({ ...prev, userName }));
+    },
+    [mutateState]
+  );
 
-  const upsertVehicle = useCallback((vehicle: Vehicle) => {
-    setState((prev) => {
-      const vehicles = upsertById(prev.vehicles, vehicle);
-      const activeVehicleId = prev.activeVehicleId || vehicle.id;
-      return { ...prev, isDemoMode: false, vehicles, activeVehicleId };
-    });
-  }, []);
+  const upsertVehicle = useCallback(
+    (vehicle: Vehicle) => {
+      mutateState((prev) => {
+        const vehicles = upsertById(prev.vehicles, vehicle);
+        const activeVehicleId = prev.activeVehicleId || vehicle.id;
+        return { ...prev, vehicles, activeVehicleId };
+      });
+    },
+    [mutateState]
+  );
 
-  const deleteVehicle = useCallback((vehicleId: string) => {
-    setState((prev) => {
-      const vehicles = prev.vehicles.filter((v) => v.id !== vehicleId);
-      const activeVehicleId =
-        prev.activeVehicleId === vehicleId
-          ? vehicles[0]?.id || ""
-          : prev.activeVehicleId;
-      return {
+  const deleteVehicle = useCallback(
+    (vehicleId: string) => {
+      mutateState((prev) => {
+        const vehicles = prev.vehicles.filter((v) => v.id !== vehicleId);
+        const activeVehicleId =
+          prev.activeVehicleId === vehicleId
+            ? vehicles[0]?.id || ""
+            : prev.activeVehicleId;
+        return {
+          ...prev,
+          vehicles,
+          activeVehicleId,
+          maintenances: prev.maintenances.filter(
+            (m) => m.vehicleId !== vehicleId
+          ),
+          insurances: prev.insurances.filter((i) => i.vehicleId !== vehicleId),
+          taxes: prev.taxes.filter((t) => t.vehicleId !== vehicleId),
+          itvs: prev.itvs.filter((itv) => itv.vehicleId !== vehicleId),
+          fuelLogs: prev.fuelLogs.filter((f) => f.vehicleId !== vehicleId),
+          expenses: prev.expenses.filter((e) => e.vehicleId !== vehicleId),
+          damages: prev.damages.filter((d) => d.vehicleId !== vehicleId),
+          breakdowns: prev.breakdowns.filter((b) => b.vehicleId !== vehicleId),
+        };
+      });
+    },
+    [mutateState]
+  );
+
+  const updateVehicleKm = useCallback(
+    (vehicleId: string, km: number) => {
+      mutateState((prev) => ({
         ...prev,
-        vehicles,
-        activeVehicleId,
-        maintenances: prev.maintenances.filter((m) => m.vehicleId !== vehicleId),
-        insurances: prev.insurances.filter((i) => i.vehicleId !== vehicleId),
-        taxes: prev.taxes.filter((t) => t.vehicleId !== vehicleId),
-        itvs: prev.itvs.filter((itv) => itv.vehicleId !== vehicleId),
-        fuelLogs: prev.fuelLogs.filter((f) => f.vehicleId !== vehicleId),
-        expenses: prev.expenses.filter((e) => e.vehicleId !== vehicleId),
-        damages: prev.damages.filter((d) => d.vehicleId !== vehicleId),
-        breakdowns: prev.breakdowns.filter((b) => b.vehicleId !== vehicleId),
-      };
-    });
-  }, []);
-
-  const updateVehicleKm = useCallback((vehicleId: string, km: number) => {
-    setState((prev) => ({
-      ...prev,
-      vehicles: prev.vehicles.map((v) =>
-        v.id === vehicleId
-          ? { ...v, currentKm: Math.max(0, km), updatedAt: new Date().toISOString() }
-          : v
-      ),
-    }));
-  }, []);
-
-  const upsertMaintenance = useCallback((task: MaintenanceTask) => {
-    setState((prev) => {
-      let vehicles = prev.vehicles;
-      if (task.status === "realizada" && typeof task.completedKm === "number") {
-        vehicles = vehicles.map((v) =>
-          v.id === task.vehicleId && task.completedKm! > v.currentKm
-            ? { ...v, currentKm: task.completedKm!, updatedAt: new Date().toISOString() }
+        vehicles: prev.vehicles.map((v) =>
+          v.id === vehicleId
+            ? {
+                ...v,
+                currentKm: Math.max(0, km),
+                updatedAt: new Date().toISOString(),
+              }
             : v
-        );
-      }
-      return {
-        ...prev,
-        vehicles,
-        maintenances: upsertById(prev.maintenances, task),
-      };
-    });
-  }, []);
+        ),
+      }));
+    },
+    [mutateState]
+  );
 
-  const deleteMaintenance = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      maintenances: prev.maintenances.filter((x) => x.id !== id),
-    }));
-  }, []);
+  const upsertMaintenance = useCallback(
+    (task: MaintenanceTask) => {
+      mutateState((prev) => {
+        let vehicles = prev.vehicles;
+        if (task.status === "realizada" && typeof task.completedKm === "number") {
+          vehicles = vehicles.map((v) =>
+            v.id === task.vehicleId && task.completedKm! > v.currentKm
+              ? {
+                  ...v,
+                  currentKm: task.completedKm!,
+                  updatedAt: new Date().toISOString(),
+                }
+              : v
+          );
+        }
+        return {
+          ...prev,
+          vehicles,
+          maintenances: upsertById(prev.maintenances, task),
+        };
+      });
+    },
+    [mutateState]
+  );
+
+  const deleteMaintenance = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        maintenances: prev.maintenances.filter((x) => x.id !== id),
+      }));
+    },
+    [mutateState]
+  );
 
   const applyMaintenancePlan = useCallback(
     (
@@ -409,7 +610,7 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
       tasks: MaintenanceTask[],
       mode: "replace_pending" | "append"
     ) => {
-      setState((prev) => {
+      mutateState((prev) => {
         const preserved =
           mode === "replace_pending"
             ? prev.maintenances.filter(
@@ -422,7 +623,7 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
-    []
+    [mutateState]
   );
 
   const markAllMaintenanceUpToDate = useCallback(
@@ -432,7 +633,7 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
       refKm: number,
       recordInHistory: boolean
     ) => {
-      setState((prev) => {
+      mutateState((prev) => {
         const updated = prev.maintenances.map((task) => {
           if (task.vehicleId !== vehicleId || task.status !== "pendiente") {
             return task;
@@ -486,153 +687,195 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
         };
       });
     },
-    []
+    [mutateState]
   );
 
-  const upsertInsurance = useCallback((policy: InsurancePolicy) => {
-    setState((prev) => ({
-      ...prev,
-      insurances: upsertById(prev.insurances, policy),
-    }));
-  }, []);
+  const upsertInsurance = useCallback(
+    (policy: InsurancePolicy) => {
+      mutateState((prev) => ({
+        ...prev,
+        insurances: upsertById(prev.insurances, policy),
+      }));
+    },
+    [mutateState]
+  );
 
-  const deleteInsurance = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      insurances: prev.insurances.filter((x) => x.id !== id),
-    }));
-  }, []);
+  const deleteInsurance = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        insurances: prev.insurances.filter((x) => x.id !== id),
+      }));
+    },
+    [mutateState]
+  );
 
-  const upsertTax = useCallback((tax: TaxRecord) => {
-    setState((prev) => ({
-      ...prev,
-      taxes: upsertById(prev.taxes, tax),
-    }));
-  }, []);
+  const upsertTax = useCallback(
+    (tax: TaxRecord) => {
+      mutateState((prev) => ({
+        ...prev,
+        taxes: upsertById(prev.taxes, tax),
+      }));
+    },
+    [mutateState]
+  );
 
-  const deleteTax = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      taxes: prev.taxes.filter((x) => x.id !== id),
-    }));
-  }, []);
+  const deleteTax = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        taxes: prev.taxes.filter((x) => x.id !== id),
+      }));
+    },
+    [mutateState]
+  );
 
-  const upsertItv = useCallback((itv: ItvRecord) => {
-    setState((prev) => ({
-      ...prev,
-      itvs: upsertById(prev.itvs, itv),
-    }));
-  }, []);
+  const upsertItv = useCallback(
+    (itv: ItvRecord) => {
+      mutateState((prev) => ({
+        ...prev,
+        itvs: upsertById(prev.itvs, itv),
+      }));
+    },
+    [mutateState]
+  );
 
-  const deleteItv = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      itvs: prev.itvs.filter((x) => x.id !== id),
-    }));
-  }, []);
+  const deleteItv = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        itvs: prev.itvs.filter((x) => x.id !== id),
+      }));
+    },
+    [mutateState]
+  );
 
-  const upsertFuelLog = useCallback((log: FuelLog) => {
-    setState((prev) => ({
-      ...prev,
-      vehicles: prev.vehicles.map((v) =>
-        v.id === log.vehicleId && log.km > v.currentKm
-          ? { ...v, currentKm: log.km, updatedAt: new Date().toISOString() }
-          : v
-      ),
-      fuelLogs: upsertById(prev.fuelLogs, log),
-    }));
-  }, []);
+  const upsertFuelLog = useCallback(
+    (log: FuelLog) => {
+      mutateState((prev) => ({
+        ...prev,
+        vehicles: prev.vehicles.map((v) =>
+          v.id === log.vehicleId && log.km > v.currentKm
+            ? { ...v, currentKm: log.km, updatedAt: new Date().toISOString() }
+            : v
+        ),
+        fuelLogs: upsertById(prev.fuelLogs, log),
+      }));
+    },
+    [mutateState]
+  );
 
-  const deleteFuelLog = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      fuelLogs: prev.fuelLogs.filter((x) => x.id !== id),
-    }));
-  }, []);
+  const deleteFuelLog = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        fuelLogs: prev.fuelLogs.filter((x) => x.id !== id),
+      }));
+    },
+    [mutateState]
+  );
 
-  const upsertExpense = useCallback((expense: ExpenseRecord) => {
-    setState((prev) => ({
-      ...prev,
-      expenses: upsertById(prev.expenses, expense),
-    }));
-  }, []);
+  const upsertExpense = useCallback(
+    (expense: ExpenseRecord) => {
+      mutateState((prev) => ({
+        ...prev,
+        expenses: upsertById(prev.expenses, expense),
+      }));
+    },
+    [mutateState]
+  );
 
-  const deleteExpense = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      expenses: prev.expenses.filter((x) => x.id !== id),
-    }));
-  }, []);
+  const deleteExpense = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        expenses: prev.expenses.filter((x) => x.id !== id),
+      }));
+    },
+    [mutateState]
+  );
 
-  const upsertDamage = useCallback((damage: DamageRecord) => {
-    setState((prev) => ({
-      ...prev,
-      damages: upsertById(prev.damages, damage),
-    }));
-  }, []);
+  const upsertDamage = useCallback(
+    (damage: DamageRecord) => {
+      mutateState((prev) => ({
+        ...prev,
+        damages: upsertById(prev.damages, damage),
+      }));
+    },
+    [mutateState]
+  );
 
-  const deleteDamage = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      damages: prev.damages.filter((x) => x.id !== id),
-    }));
-  }, []);
+  const deleteDamage = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        damages: prev.damages.filter((x) => x.id !== id),
+      }));
+    },
+    [mutateState]
+  );
 
-  const upsertBreakdown = useCallback((breakdown: BreakdownRecord) => {
-    setState((prev) => ({
-      ...prev,
-      breakdowns: upsertById(prev.breakdowns, breakdown),
-    }));
-  }, []);
+  const upsertBreakdown = useCallback(
+    (breakdown: BreakdownRecord) => {
+      mutateState((prev) => ({
+        ...prev,
+        breakdowns: upsertById(prev.breakdowns, breakdown),
+      }));
+    },
+    [mutateState]
+  );
 
-  const deleteBreakdown = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      breakdowns: prev.breakdowns.filter((x) => x.id !== id),
-    }));
-  }, []);
+  const deleteBreakdown = useCallback(
+    (id: string) => {
+      mutateState((prev) => ({
+        ...prev,
+        breakdowns: prev.breakdowns.filter((x) => x.id !== id),
+      }));
+    },
+    [mutateState]
+  );
 
-  const setProState = useCallback((pro: ProSubscriptionState) => {
-    setState((prev) => ({ ...prev, pro }));
-  }, []);
+  const setProState = useCallback(
+    (pro: ProSubscriptionState) => {
+      mutateState((prev) => ({ ...prev, pro }));
+    },
+    [mutateState]
+  );
 
   const exportBackupJson = useCallback(() => {
     const now = new Date().toISOString();
     const snapshot: GarageState = { ...state, lastBackupAt: now };
-    setState(snapshot);
+    mutateState((prev) => ({ ...prev, lastBackupAt: now }));
     return JSON.stringify(snapshot, null, 2);
-  }, [state]);
+  }, [state, mutateState]);
 
-  const importBackupJson = useCallback((raw: string) => {
-    try {
-      const parsed = JSON.parse(raw) as Partial<GarageState>;
-      if (!parsed || !Array.isArray(parsed.vehicles)) {
+  const importBackupJson = useCallback(
+    (raw: string) => {
+      try {
+        const parsed = JSON.parse(raw) as Partial<GarageState>;
+        if (!parsed || !Array.isArray(parsed.vehicles)) {
+          return {
+            ok: false,
+            error: "El archivo no corresponde a una copia válida de GarajeBox.",
+          };
+        }
+        const next = sanitizeLoadedState(parsed);
+        const stamp = new Date().toISOString();
+        setState({ ...next, lastModifiedAt: stamp });
+        return { ok: true };
+      } catch {
         return {
           ok: false,
-          error: "El archivo no corresponde a una copia válida de GarajeBox.",
+          error: "No se pudo leer el JSON de la copia de seguridad.",
         };
       }
-      const next = sanitizeLoadedState(parsed);
-      setState(next);
-      return { ok: true };
-    } catch {
-      return {
-        ok: false,
-        error: "No se pudo leer el JSON de la copia de seguridad.",
-      };
-    }
-  }, []);
-
-  const loadDemoData = useCallback(() => {
-    setState(DEMO_GARAGE_STATE);
-  }, []);
+    },
+    []
+  );
 
   const clearAllToEmpty = useCallback(() => {
-    setState(EMPTY_GARAGE_STATE);
-  }, []);
-
-  const resetDemoData = useCallback(() => {
-    setState(DEMO_GARAGE_STATE);
+    const stamp = new Date().toISOString();
+    setState({ ...EMPTY_GARAGE_STATE, lastModifiedAt: stamp });
   }, []);
 
   const activeVehicle = useMemo(
@@ -646,6 +889,7 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
   const value: GarageContextValue = {
     state,
     hydrated,
+    authLoading,
     activeVehicle,
     authUser,
     cloudStatus,
@@ -679,9 +923,7 @@ export function GarageProvider({ children }: { children: React.ReactNode }) {
     setProState,
     exportBackupJson,
     importBackupJson,
-    loadDemoData,
     clearAllToEmpty,
-    resetDemoData,
     syncNowWithCloud,
     signOutCloud,
   };

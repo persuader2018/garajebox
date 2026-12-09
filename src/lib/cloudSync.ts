@@ -37,16 +37,18 @@ export async function pushGarageToCloud(
   }
 
   const now = new Date().toISOString();
-  const payload = {
+  const payload: GarageState = {
     ...state,
+    isDemoMode: false,
     lastCloudSyncAt: now,
+    lastModifiedAt: state.lastModifiedAt || now,
   };
 
   const { error } = await supabase.from("garaje_user_data").upsert(
     {
       user_id: userId,
       data: payload,
-      updated_at: now,
+      updated_at: payload.lastModifiedAt,
     },
     { onConflict: "user_id" }
   );
@@ -54,5 +56,5 @@ export async function pushGarageToCloud(
   if (error) {
     return { ok: false, error: error.message };
   }
-  return { ok: true, updatedAt: now };
+  return { ok: true, updatedAt: payload.lastModifiedAt };
 }

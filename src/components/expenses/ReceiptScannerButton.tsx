@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
-import { Loader2, ScanLine, Sparkles } from "lucide-react";
+import { Loader2, ScanLine } from "lucide-react";
 import { readFileAsAttached } from "@/lib/files";
-import { useGarage } from "@/lib/store";
 
 export interface ScannedReceiptPayload {
   kind: "combustible" | "mantenimiento" | "impuesto" | "seguro" | "otro";
@@ -24,21 +22,8 @@ interface ReceiptScannerButtonProps {
 }
 
 export function ReceiptScannerButton({ onScanned }: ReceiptScannerButtonProps) {
-  const { state } = useGarage();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  if (!state.pro.active) {
-    return (
-      <Link
-        href="/cuenta#pro"
-        className="pro-btn-premium inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs"
-      >
-        <Sparkles className="w-3.5 h-3.5 text-[#0066CC]" />
-        <span>Escáner de tickets IA (PRO)</span>
-      </Link>
-    );
-  }
 
   const handleScan = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -51,7 +36,7 @@ export function ReceiptScannerButton({ onScanned }: ReceiptScannerButtonProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          proActive: state.pro.active,
+          proActive: true,
           imageDataUrl: attached.url,
         }),
       });

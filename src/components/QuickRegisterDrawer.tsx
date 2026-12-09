@@ -36,7 +36,6 @@ export function QuickRegisterDrawer({
     upsertMaintenance,
     upsertVehicle,
     deleteVehicle,
-    loadDemoData,
   } = useGarage();
 
   const [section, setSection] = useState<"menu" | "km" | "fuel">("menu");
@@ -214,34 +213,16 @@ export function QuickRegisterDrawer({
                       </div>
                       <div>
                         <p className="font-bold text-sm text-white flex items-center gap-1.5">
-                          <span>Guía IA DIY</span>
+                          <span>Centro IA</span>
                           <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
                         </p>
                         <p className="text-xs text-white/75">
-                          Pasos, piezas y vídeos con Gemini PRO
+                          Plan de mantenimiento, guía DIY, pasaporte y tasación
                         </p>
                       </div>
                     </Link>
                   </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      loadDemoData();
-                      handleClose();
-                    }}
-                    className="rounded-[20px] border border-outline-variant bg-surface-container-low p-4 text-left flex items-center justify-between"
-                  >
-                    <div>
-                      <p className="font-semibold text-sm text-on-surface">
-                        Cargar demo interactiva
-                      </p>
-                      <p className="text-xs text-on-surface-variant">
-                        Prueba la app con un coche y una moto de ejemplo
-                      </p>
-                    </div>
-                  </button>
-                )}
+                ) : null}
               </div>
             )}
 

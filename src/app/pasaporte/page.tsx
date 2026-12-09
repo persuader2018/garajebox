@@ -13,8 +13,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { LegalFooter } from "@/components/LegalFooter";
-import { ProPaywallCard } from "@/components/pro/ProPaywallCard";
 import { QrCodeSvg } from "@/components/passport/QrCodeSvg";
 import { useGarage } from "@/lib/store";
 import {
@@ -277,18 +275,13 @@ export default function PasaportePage() {
   };
 
   return (
-    <AppShell title="Pasaporte de venta y Tasación IA">
+    <AppShell title="Pasaporte">
       {!activeVehicle ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
             Añade primero un vehículo en el Garaje.
           </p>
         </div>
-      ) : !state.pro.active ? (
-        <ProPaywallCard
-          featureTitle="Pasaporte verificable con QR + Tasación y Comparador IA"
-          featureDescription="Crea un informe profesional con el historial que quieras compartir al vender tu coche o moto (con enlace y código QR) y descubre cuánto vale hoy y qué modelos puedes conseguir aportando una cantidad extra."
-        />
       ) : (
         <div className="flex flex-col gap-6">
           {/* BLOQUE 1: PASAPORTE PARA COMPRADORES */}
@@ -303,7 +296,7 @@ export default function PasaportePage() {
               <div className="absolute inset-x-0 bottom-0 p-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary text-xs font-bold mb-1.5">
-                    <Sparkles className="w-3 h-3" /> Pasaporte IA PRO
+                    <Sparkles className="w-3 h-3" /> Pasaporte con IA
                   </span>
                   <h1 className="font-headline text-2xl sm:text-3xl font-bold text-white">
                     Pasaporte del vehículo para venta
@@ -704,7 +697,6 @@ export default function PasaportePage() {
           </section>
         </div>
       )}
-      <LegalFooter />
     </AppShell>
   );
 }

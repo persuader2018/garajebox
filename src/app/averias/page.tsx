@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
   Camera,
@@ -16,7 +15,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { LegalFooter } from "@/components/LegalFooter";
 import { useGarage } from "@/lib/store";
 import { formatEur, formatNumberEs, formatShortDate } from "@/lib/calculations";
 import { readFileAsAttached } from "@/lib/files";
@@ -139,7 +137,7 @@ export default function AveriasPage() {
   };
 
   return (
-    <AppShell title="Daños, desperfectos y averías">
+    <AppShell title="Averías">
       {!activeVehicle ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
@@ -675,33 +673,23 @@ export default function AveriasPage() {
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {state.pro.active ? (
-                        <button
-                          type="button"
-                          disabled={diagnosingId === br.id}
-                          onClick={() => runAiTroubleshooting(br)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-on-secondary text-xs font-semibold"
-                        >
-                          {diagnosingId === br.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Sparkles className="w-3.5 h-3.5" />
-                          )}
-                          <span>
-                            {br.aiDiagnosis
-                              ? "Actualizar diagnóstico IA"
-                              : "Diagnosticar avería con IA"}
-                          </span>
-                        </button>
-                      ) : (
-                        <Link
-                          href="/cuenta#pro"
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary/15 text-secondary text-xs font-semibold"
-                        >
+                      <button
+                        type="button"
+                        disabled={diagnosingId === br.id}
+                        onClick={() => runAiTroubleshooting(br)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-on-secondary text-xs font-semibold"
+                      >
+                        {diagnosingId === br.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>Troubleshooting IA (PRO)</span>
-                        </Link>
-                      )}
+                        )}
+                        <span>
+                          {br.aiDiagnosis
+                            ? "Actualizar diagnóstico IA"
+                            : "Diagnosticar avería con IA"}
+                        </span>
+                      </button>
 
                       {br.status === "abierta" && (
                         <>
@@ -805,7 +793,6 @@ export default function AveriasPage() {
           )}
         </>
       )}
-      <LegalFooter />
     </AppShell>
   );
 }

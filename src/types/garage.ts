@@ -347,4 +347,5 @@ export interface GarageState {
   pro: ProSubscriptionState;
   lastBackupAt?: string;
   lastCloudSyncAt?: string;
+  lastModifiedAt?: string;
 }

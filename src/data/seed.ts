@@ -12,7 +12,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
 };
 
 export const EMPTY_GARAGE_STATE: GarageState = {
-  version: 2,
+  version: 3,
   isDemoMode: false,
   userName: "Mi Garaje",
   theme: "light",
@@ -29,8 +29,8 @@ export const EMPTY_GARAGE_STATE: GarageState = {
   damages: [],
   breakdowns: [],
   pro: {
-    active: false,
-    status: "inactive",
+    active: true,
+    status: "active",
   },
 };
 

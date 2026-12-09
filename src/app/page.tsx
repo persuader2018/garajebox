@@ -8,11 +8,9 @@ import {
   Car,
   CheckCircle2,
   ChevronRight,
-  Crown,
   Edit3,
   FileBadge2,
   Hammer,
-  Play,
   Plus,
   ReceiptText,
   Shield,
@@ -20,7 +18,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { LegalFooter } from "@/components/LegalFooter";
 import { VehicleFormModal } from "@/components/garage/VehicleFormModal";
 import { MaintenanceModal } from "@/components/maintenance/MaintenanceModal";
 import { HistoryDetailDrawer } from "@/components/maintenance/HistoryDetailDrawer";
@@ -45,7 +42,6 @@ export default function HomePage() {
     upsertMaintenance,
     deleteMaintenance,
     updateVehicleKm,
-    loadDemoData,
   } = useGarage();
 
   const [vehicleModal, setVehicleModal] = useState<{
@@ -133,12 +129,13 @@ export default function HomePage() {
 
   return (
     <AppShell
+      title="Garaje"
       onAddVehicle={() => setVehicleModal({ open: true, editing: null })}
     >
       {!activeVehicle || !metrics ? (
         /* === BIENVENIDA LIMPIA CUANDO EL GARAJE ESTÁ VACÍO === */
         <div className="flex flex-col gap-6 animate-reveal">
-          <section className="relative rounded-[32px] overflow-hidden bg-[#121318] text-white min-h-[420px] flex flex-col justify-end p-6 sm:p-10 photo-zoom-wrap">
+          <section className="relative rounded-[32px] overflow-hidden bg-[#121318] text-white min-h-[400px] flex flex-col justify-end p-6 sm:p-10 photo-zoom-wrap">
             <img
               src="/images/login-hero.jpg"
               alt="Tu coche y tu moto en GarajeBox"
@@ -157,11 +154,11 @@ export default function HomePage() {
               </h1>
 
               <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-                Empieza añadiendo tu primer vehículo para controlar revisiones,
+                Añade tu primer vehículo para controlar revisiones con IA,
                 facturas, seguros, ITV y el coste real por kilómetro.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={() =>
@@ -172,48 +169,7 @@ export default function HomePage() {
                   <Plus className="w-4 h-4" />
                   <span>Añadir mi primer vehículo</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={loadDemoData}
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-sm font-semibold hover:bg-white/25 transition-colors"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  <span>Ver demo interactiva</span>
-                </button>
               </div>
-            </div>
-          </section>
-
-          {/* Tarjeta PRO Obsidian en portada vacía */}
-          <section className="pro-surface-premium rounded-[28px] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl pro-pill-glass flex items-center justify-center shrink-0">
-                <Crown className="w-5 h-5 text-[#38BDF8]" />
-              </div>
-              <div>
-                <p className="font-display text-lg font-bold text-white">
-                  GarajeBox PRO con IA · 3 meses gratis
-                </p>
-                <p className="text-xs text-white/70 mt-0.5">
-                  Guías DIY paso a paso, lectura de pólizas, pasaporte QR y
-                  tasación inteligente.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2.5 shrink-0">
-              <Link
-                href="/login"
-                className="px-4 py-2.5 rounded-full pro-pill-glass text-xs font-semibold"
-              >
-                Iniciar sesión
-              </Link>
-              <Link
-                href="/cuenta#pro"
-                className="pro-btn-premium px-5 py-2.5 rounded-full text-xs"
-              >
-                Descubrir PRO
-              </Link>
             </div>
           </section>
         </div>
@@ -609,14 +565,14 @@ export default function HomePage() {
               )}
             </article>
 
-            {/* Tarjeta Obsidian Titanium para Módulos PRO */}
+            {/* Tarjeta Centro IA */}
             <article className="pro-surface-premium rounded-[28px] p-6 flex flex-col gap-4 animate-reveal delay-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="pro-pill-glass px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5">
-                  <Crown className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  <span>{state.pro.active ? "PRO ACTIVO" : "GARAJEBOX PRO"}</span>
+                  <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <span>Centro IA</span>
                 </span>
-                <span className="text-xs text-white/65">Gemini IA</span>
+                <span className="text-xs text-white/65">Todo incluido</span>
               </div>
 
               <div>
@@ -624,8 +580,8 @@ export default function HomePage() {
                   Herramientas inteligentes para tu vehículo
                 </h2>
                 <p className="text-xs text-white/75 mt-1">
-                  Guías DIY con piezas y vídeos, pasaporte QR para vender y
-                  tasación de mercado.
+                  Plan de mantenimiento automático, guías DIY con piezas y vídeos,
+                  pasaporte QR y tasación de mercado.
                 </p>
               </div>
 
@@ -635,7 +591,7 @@ export default function HomePage() {
                   className="pro-btn-premium inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Guía IA DIY</span>
+                  <span>Abrir Centro IA</span>
                 </Link>
                 <Link
                   href="/pasaporte"
@@ -650,8 +606,6 @@ export default function HomePage() {
           </div>
         </div>
       )}
-
-      <LegalFooter />
 
       {vehicleModal.open && (
         <VehicleFormModal

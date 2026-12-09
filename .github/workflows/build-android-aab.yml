@@ -11,11 +11,11 @@ on:
       version_code:
         description: "Código de versión Android (entero mayor que el anterior en Google Play)"
         required: false
-        default: "3"
+        default: "4"
       version_name:
-        description: "Nombre visible de versión (ej. 1.2.0)"
+        description: "Nombre visible de versión (ej. 1.3.0)"
         required: false
-        default: "1.2.0"
+        default: "1.3.0"
 
 jobs:
   build-aab:
@@ -57,8 +57,8 @@ jobs:
           INPUT_VERSION_CODE: ${{ inputs.version_code }}
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          VC="${INPUT_VERSION_CODE:-3}"
-          VN="${INPUT_VERSION_NAME:-1.2.0}"
+          VC="${INPUT_VERSION_CODE:-4}"
+          VN="${INPUT_VERSION_NAME:-1.3.0}"
           sed -i "s/versionCode [0-9]\+/versionCode $VC/" build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"$VN\"/" build.gradle
 

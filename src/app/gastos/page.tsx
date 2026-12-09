@@ -1,7 +1,6 @@
 "use client";
 
 import React, { Suspense, useMemo, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   CalendarPlus,
@@ -18,7 +17,6 @@ import {
   Upload,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { LegalFooter } from "@/components/LegalFooter";
 import { ExpenseCharts } from "@/components/expenses/ExpenseCharts";
 import {
   ReceiptScannerButton,
@@ -280,7 +278,7 @@ function GastosContent() {
   };
 
   return (
-    <AppShell title="Seguros, Impuestos, ITV y Gastos">
+    <AppShell title="Gastos">
       {!activeVehicle || !metrics ? (
         <div className="card-organic p-8 text-center">
           <p className="text-sm text-on-surface-variant">
@@ -770,29 +768,19 @@ function GastosContent() {
                             placeholder="Opcional: pega aquí texto o dudas de tu póliza"
                             className="flex-1 rounded-full border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs"
                           />
-                          {state.pro.active ? (
-                            <button
-                              type="button"
-                              disabled={analyzingPolicyId === pol.id}
-                              onClick={() => handleAnalyzePolicy(pol)}
-                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-on-secondary text-xs font-semibold shrink-0"
-                            >
-                              {analyzingPolicyId === pol.id ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Sparkles className="w-3.5 h-3.5" />
-                              )}
-                              <span>Analizar coberturas con IA</span>
-                            </button>
-                          ) : (
-                            <Link
-                              href="/cuenta#pro"
-                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-secondary/15 text-secondary text-xs font-semibold shrink-0"
-                            >
+                          <button
+                            type="button"
+                            disabled={analyzingPolicyId === pol.id}
+                            onClick={() => handleAnalyzePolicy(pol)}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-on-secondary text-xs font-semibold shrink-0"
+                          >
+                            {analyzingPolicyId === pol.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
                               <Sparkles className="w-3.5 h-3.5" />
-                              <span>Desbloquear análisis IA (PRO)</span>
-                            </Link>
-                          )}
+                            )}
+                            <span>Analizar coberturas con IA</span>
+                          </button>
                         </div>
 
                         {pol.aiAnalysis && (
@@ -1382,7 +1370,6 @@ function GastosContent() {
           )}
         </>
       )}
-      <LegalFooter />
     </AppShell>
   );
 }
@@ -1391,7 +1378,7 @@ export default function GastosPage() {
   return (
     <Suspense
       fallback={
-        <AppShell title="Seguros, Impuestos y Gastos">
+        <AppShell title="Gastos">
           <div className="h-48 rounded-[24px] bg-surface-container animate-pulse" />
         </AppShell>
       }
