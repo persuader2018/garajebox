@@ -68,17 +68,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/?welcome=1`,
-      },
-    });
-  };
-
   return (
     <div className="min-h-screen flex flex-col justify-between p-4 sm:p-6 lg:p-8 safe-top-bar max-w-[1160px] mx-auto gap-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch flex-1">
@@ -231,14 +220,6 @@ export default function LoginPage() {
                     : mode === "login"
                     ? "Entrar a mi garaje"
                     : "Crear mi cuenta"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  className="w-full py-2.5 rounded-full bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors"
-                >
-                  Continuar con Google
                 </button>
               </form>
             ) : (
